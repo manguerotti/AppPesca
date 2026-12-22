@@ -4,7 +4,15 @@ import { useState } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, useMapEvents } from 'react-leaflet';
 import { Layers, Plus } from 'lucide-react';
 import 'leaflet/dist/leaflet.css';
+import L from 'leaflet';
 import type { Spot } from '../../types/fishing';
+
+const markerIcon = L.icon({
+  iconUrl: '/marker-pesca.png',
+  iconSize: [40, 40],
+  iconAnchor: [20, 40],
+  popupAnchor: [0, -40],
+});
 
 interface SpotsMapProps {
   spots: Spot[];
@@ -55,6 +63,7 @@ export function SpotsMap({
           <Marker
             key={spot.id}
             position={[spot.lat, spot.lon]}
+            icon={markerIcon}
             eventHandlers={{
               click: () => onSelectSpot(spot),
             }}
