@@ -71,6 +71,7 @@ export default function App() {
   const [selectedSpotId, setSelectedSpotId] = useState<string>(spots[0]?.id ?? 'samil');
   const [selectedHourIso, setSelectedHourIso] = useState<string | null>(null);
   const [isAddSpotOpen, setIsAddSpotOpen] = useState(false);
+  const [mapClickLatLng, setMapClickLatLng] = useState<{ lat: number; lon: number } | null>(null);
   const [isAddCatchOpen, setIsAddCatchOpen] = useState(false);
 
   useEffect(() => {
@@ -192,6 +193,10 @@ export default function App() {
               setActiveTab('dashboard');
             }}
             onOpenAddSpot={() => setIsAddSpotOpen(true)}
+            onMapClick={(lat, lon) => {
+              setMapClickLatLng({ lat, lon });
+              setIsAddSpotOpen(true);
+            }}
           />
         )}
 
@@ -208,8 +213,13 @@ export default function App() {
 
       {isAddSpotOpen && (
         <AddSpotModal
-          onClose={() => setIsAddSpotOpen(false)}
+          onClose={() => {
+            setIsAddSpotOpen(false);
+            setMapClickLatLng(null);
+          }}
           onSave={handleAddSpot}
+          initialLat={mapClickLatLng?.lat ?? undefined}
+          initialLon={mapClickLatLng?.lon ?? undefined}
         />
       )}
 

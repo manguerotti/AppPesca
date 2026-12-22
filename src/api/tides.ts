@@ -30,10 +30,13 @@ export interface TideData {
   isFallback: boolean;
 }
 
+import { processTideData } from '../lib/tides-processor';
+import type { MeteoGaliciaResponse } from '../lib/tides-processor';
+
 /**
  * Obtiene mareas para una ubicación.
- * En local usa un fallback astronómico simplificado (periodo semidiurno ~12h 25m)
- * hasta que conectes tu proxy a MeteoGalicia / IHM / Stormglass.
+ * Si VITE_TIDES_API_URL está definido (proxy de Vite/Vercel → MeteoGalicia),
+ * usa datos reales. Si falla, usa el fallback astronómico como último recurso.
  */
 export async function fetchTides(
   lat: number,
@@ -41,29 +44,44 @@ export async function fetchTides(
   date: Date = new Date(),
   signal?: AbortSignal
 ): Promise<TideData> {
-  // Si en el futuro añades un proxy propio (ej. VITE_TIDES_API_URL), lo usará aquí:
   const proxyUrl = import.meta.env.VITE_TIDES_API_URL;
 
   if (proxyUrl) {
     try {
-      const res = await fetch(`${proxyUrl}?lat=${lat}&lon=${lon}&date=${date.toISOString()}`, {
+      // MeteoGalicia espera fecha en formato YYYY-MM-DD, no ISO con hora
+      const dateStr = date.toISOString().slice(0, 10);
+      const res = await fetch(`${proxyUrl}?lat=${lat}&lon=${lon}&date=${dateStr}`, {
         signal,
       });
       if (res.ok) {
-        const remote = await res.json();
-        return { ...remote, isFallback: false };
+        const json = await res.json();
+        // Si el proxy ya devolvió TideData procesado (tiene stationName e isFallback),
+        // lo usamos directamente. Si es MeteoGaliciaResponse crudo, lo procesamos.
+        if ((json as TideData).stationName && (json as TideData).isFallback !== undefined) {
+          return json as TideData;
+        }
+        const remote = json as MeteoGaliciaResponse;
+        return processTideData(remote, lat, lon);
       }
+      console.warn(
+        `MeteoGalicia proxy returned ${res.status} ${res.statusText}, usando fallback local`
+      );
     } catch (err) {
       if ((err as Error).name === 'AbortError') throw err;
       console.warn('Fallo al obtener mareas remotas, usando fallback local:', err);
     }
+  } else {
+    console.warn(
+      'VITE_TIDES_API_URL no está definida. Usando fallback astronómico. ' +
+      'Reinicia el servidor de desarrollo después de crear/editar .env'
+    );
   }
 
   return generateFallbackTides(date);
 }
 
 /**
- * Simulación semidiurna realista (útil para desarrollo local de UI y gráficos).
+ * Fallback astronómico simplificado (solo como último recurso si el proxy falla).
  * Periodo lunar aproximado: 12.42 horas (44712 segundos).
  */
 function generateFallbackTides(startDate: Date): TideData {
@@ -125,7 +143,7 @@ function generateFallbackTides(startDate: Date): TideData {
   }
 
   return {
-    stationName: 'Simulación local (Rías Baixas)',
+    stationName: 'Fallback astronómico (Rías Baixas)',
     events,
     hourly,
     isFallback: true,
