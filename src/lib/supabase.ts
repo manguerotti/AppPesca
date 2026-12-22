@@ -12,15 +12,10 @@ if (!supabaseUrl || !supabaseAnonKey) {
 export const supabase = createClient(supabaseUrl, supabaseAnonKey);
 
 /**
- * Usuario por defecto para operaciones cuando no hay auth configurado.
- * En producción, este valor vendrá de supabase.auth.getUser().
+ * Obtiene el usuario autenticado actual.
+ * Devuelve null si no existe una sesión activa.
  */
-export const DEFAULT_USER_ID = '00000000-0000-0000-0000-000000000000';
-
-/**
- * Obtiene el usuario autenticado actual, o el usuario por defecto si no hay sesión.
- */
-export async function getCurrentUserId(): Promise<string> {
+export async function getCurrentUserId(): Promise<string | null> {
   const { data } = await supabase.auth.getUser();
-  return data.user?.id ?? DEFAULT_USER_ID;
+  return data.user?.id ?? null;
 }

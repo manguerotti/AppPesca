@@ -151,7 +151,15 @@ export default function App() {
     async function loadData() {
       const uid = await getCurrentUserId();
       if (!mounted) return;
-      setUserId(uid);
+
+      setUserId(uid ?? '');
+      setLoading(false);
+
+      if (!uid) {
+        setSpots(DEFAULT_SPOTS);
+        setCatches([]);
+        return;
+      }
 
       // Cargar spots
       const { data: spotsData, error: spotsError } = await supabase
@@ -193,6 +201,47 @@ export default function App() {
     return () => {
       mounted = false;
     };
+  }, []);
+
+  // Mantener el estado de sesión sincronizado después de abrir el Magic Link
+  useEffect(() => {
+    const { data } = supabase.auth.onAuthStateChange((event, session) => {
+      const uid = session?.user.id ?? '';
+      setUserId(uid);
+      setLoading(false);
+
+      if (!uid) {
+        setSpots(DEFAULT_SPOTS);
+        setCatches([]);
+        return;
+      }
+
+      Promise.all([
+        supabase
+          .from('spots')
+          .select('*')
+          .eq('user_id', uid)
+          .order('created_at', { ascending: false }),
+        supabase
+          .from('catches')
+          .select('*')
+          .eq('user_id', uid)
+          .order('created_at', { ascending: false }),
+      ]).then(([spotsResult, catchesResult]) => {
+        if (spotsResult.data) {
+          setSpots(spotsResult.data.length > 0
+            ? spotsResult.data.map(spotRowToSpot)
+            : DEFAULT_SPOTS);
+        }
+        if (catchesResult.data) {
+          setCatches(catchesResult.data.map(catchRowToCatchLog));
+        }
+        if (spotsResult.error) console.error('Error cargando spots:', spotsResult.error);
+        if (catchesResult.error) console.error('Error cargando catches:', catchesResult.error);
+      });
+    });
+
+    return () => data.subscription.unsubscribe();
   }, []);
 
   // Escuchar cambios en tiempo real en spots
@@ -351,11 +400,23 @@ export default function App() {
     const email = window.prompt('Introduce tu email para iniciar sesión:');
     if (!email) return;
 
-    const { error } = await supabase.auth.signInWithOtp({ email });
+    const { error } = await supabase.auth.signInWithOtp({
+      email,
+      options: {
+        emailRedirectTo: window.location.origin,
+      },
+    });
     if (error) {
       alert('Error al enviar el enlace mágico: ' + error.message);
     } else {
       alert('Revisa tu email para completar el inicio de sesión.');
+    }
+  };
+
+  const handleSignOut = async () => {
+    const { error } = await supabase.auth.signOut();
+    if (error) {
+      alert('Error al cerrar la sesión: ' + error.message);
     }
   };
 
@@ -388,10 +449,10 @@ export default function App() {
           {userId ? (
             <button
               type="button"
-              onClick={handleSignIn}
+              onClick={handleSignOut}
               className="text-xs text-slate-400 hover:text-white"
             >
-              Cambiar usuario
+              Cerrar sesión
             </button>
           ) : (
             <button
