@@ -70,6 +70,7 @@ export default defineConfig({
       registerType: 'autoUpdate',
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
+        maximumFileSizeToCacheInBytes: 10 * 1024 * 1024, // 10 MB para aceptar iconos grandes
         runtimeCaching: [
           {
             urlPattern: /^https:\/\/abertos\.xunta\.gal\/.*/,
@@ -125,8 +126,4 @@ export default defineConfig({
     }),
     tidesProxyPlugin(),
   ],
-  // Proxy de mareas como middleware de Vite para evitar CORS y redirects de MeteoGalicia
-  server: {
-    middlewareMode: 'html',
-  },
 });
