@@ -36,11 +36,7 @@ export function TideChart({ tides, currentTimeIso }: TideChartProps) {
           <h2 className="text-sm font-semibold text-white">Curva de mareas (24h)</h2>
           <p className="text-xs text-slate-400">{tides.stationName}</p>
         </div>
-        {tides.isFallback && (
-          <span className="rounded-full bg-slate-800 px-2.5 py-0.5 text-[10px] text-slate-300">
-            Simulado
-          </span>
-        )}
+
       </div>
 
       <div className="h-44 w-full">
