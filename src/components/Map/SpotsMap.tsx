@@ -1,7 +1,7 @@
 /// <reference types="vite/client" />
 
 import { useState } from 'react';
-import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
+import { MapContainer, TileLayer, Marker, Popup, useMapEvents } from 'react-leaflet';
 import { Layers, Plus } from 'lucide-react';
 import 'leaflet/dist/leaflet.css';
 import type { Spot } from '../../types/fishing';
@@ -11,6 +11,7 @@ interface SpotsMapProps {
   selectedSpotId: string;
   onSelectSpot: (spot: Spot) => void;
   onOpenAddSpot: () => void;
+  onMapClick?: (lat: number, lon: number) => void;
 }
 
 const LAYERS = {
@@ -31,6 +32,7 @@ export function SpotsMap({
   selectedSpotId,
   onSelectSpot,
   onOpenAddSpot,
+  onMapClick,
 }: SpotsMapProps) {
   const [layer, setLayer] = useState<'dark' | 'satellite'>('dark');
 
@@ -42,6 +44,7 @@ export function SpotsMap({
   return (
     <div className="relative h-[calc(100vh-140px)] min-h-[420px] w-full overflow-hidden rounded-2xl border border-slate-800">
       <MapContainer center={center} zoom={12} className="h-full w-full z-0">
+        {onMapClick && <MapClickHandler onMapClick={onMapClick} />}
         <TileLayer
             url={LAYERS[layer].url}
             attribution={LAYERS[layer].attribution}
@@ -91,4 +94,13 @@ export function SpotsMap({
       </div>
     </div>
   );
+}
+
+function MapClickHandler({ onMapClick }: { onMapClick: (lat: number, lon: number) => void }) {
+  useMapEvents({
+    click: (e: any) => {
+      onMapClick(e.latlng.lat, e.latlng.lng);
+    },
+  });
+  return null;
 }
