@@ -6,9 +6,26 @@ interface AuthModalProps {
   onClose: () => void;
 }
 
+const AUTH_DOMAIN = 'local.apppesca';
+
+function normalizeUsername(username: string): string {
+  return username
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9_-]/g, '_')
+    .replace(/_+/g, '_')
+    .replace(/^_+|_+$/g, '');
+}
+
+function usernameToInternalEmail(username: string): string {
+  return `${normalizeUsername(username)}@${AUTH_DOMAIN}`;
+}
+
 export function AuthModal({ onClose }: AuthModalProps) {
   const [mode, setMode] = useState<'login' | 'signup'>('login');
-  const [email, setEmail] = useState('');
+  const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -21,15 +38,19 @@ export function AuthModal({ onClose }: AuthModalProps) {
     setError(null);
     setSuccess(null);
 
-    if (!email.trim() || password.length < 6) {
-      setError('Introduce un email válido y una contraseña de al menos 6 caracteres.');
+    const normalizedUsername = normalizeUsername(username);
+
+    if (!normalizedUsername || password.length < 6) {
+      setError('Introduce un usuario válido y una contraseña de al menos 6 caracteres.');
       setLoading(false);
       return;
     }
 
+    const internalEmail = usernameToInternalEmail(normalizedUsername);
+
     if (mode === 'login') {
       const { error: signInError } = await supabase.auth.signInWithPassword({
-        email: email.trim(),
+        email: internalEmail,
         password,
       });
 
@@ -40,17 +61,19 @@ export function AuthModal({ onClose }: AuthModalProps) {
       }
     } else {
       const { error: signUpError } = await supabase.auth.signUp({
-        email: email.trim(),
+        email: internalEmail,
         password,
         options: {
-          emailRedirectTo: window.location.origin,
+          data: {
+            username: normalizedUsername,
+          },
         },
       });
 
       if (signUpError) {
         setError(signUpError.message);
       } else {
-        setSuccess('Cuenta creada. Revisa tu email si la confirmación está activada.');
+        setSuccess('Cuenta creada. Ya puedes entrar con este usuario y contraseña.');
       }
     }
 
@@ -102,12 +125,12 @@ export function AuthModal({ onClose }: AuthModalProps) {
         </div>
 
         <input
-          type="email"
+          type="text"
           required
-          autoComplete="email"
-          placeholder="Email"
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
+          autoComplete="username"
+          placeholder="Usuario"
+          value={username}
+          onChange={(event) => setUsername(event.target.value)}
           className="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2.5 text-white outline-none focus:border-sky-500"
         />
 
