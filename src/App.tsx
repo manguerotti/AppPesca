@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Loader2, MapPin } from 'lucide-react';
 import { useSpotForecast } from './hooks/useSpotForecast';
 import { calculateFishingScore } from './lib/scoring';
+import { supabase, getCurrentUserId } from './lib/supabase';
 import { FishingDashboard } from './components/Dashboard/FishingDashboard';
 import { TideChart } from './components/Dashboard/TideChart';
 import { HourlyStrip } from './components/Dashboard/HourlyStrip';
@@ -10,7 +11,7 @@ import { AddSpotModal } from './components/Map/AddSpotModal';
 import { CatchFeed } from './components/CatchLog/CatchFeed';
 import { AddCatchModal } from './components/CatchLog/AddCatchModal';
 import { BottomNav, type AppTab } from './components/Layout/BottomNav';
-import type { CatchLog, Spot } from './types/fishing';
+import type { CatchLog, Spot, SpotType } from './types/fishing';
 
 const DEFAULT_SPOTS: Spot[] = [
   {
@@ -44,29 +45,98 @@ const DEFAULT_SPOTS: Spot[] = [
   },
 ];
 
-const SPOTS_KEY = 'marea_cana_spots_v1';
-const CATCHES_KEY = 'marea_cana_catches_v1';
+type SpotRow = {
+  id: string;
+  name: string;
+  lat: number;
+  lon: number;
+  type: string;
+  facing_angle: number;
+  notes: string | null;
+  optimal_tide: string | null;
+  max_safe_wave_height: number | null;
+  created_at: string;
+  user_id: string;
+};
+
+type CatchRow = {
+  id: string;
+  spot_id: string;
+  author: string;
+  species: string;
+  weight_kg: number | null;
+  length_cm: number | null;
+  bait_or_lure: string;
+  photo_url: string | null;
+  created_at: string;
+  conditions: unknown;
+  user_id: string;
+};
+
+function spotRowToSpot(row: SpotRow): Spot {
+  return {
+    id: row.id,
+    name: row.name,
+    lat: row.lat,
+    lon: row.lon,
+    type: row.type as SpotType,
+    facingAngle: row.facing_angle,
+    notes: row.notes ?? undefined,
+    optimalTide: row.optimal_tide as Spot['optimalTide'] | undefined,
+    maxSafeWaveHeight: row.max_safe_wave_height ?? undefined,
+  };
+}
+
+function spotToSupabase(spot: Spot, userId: string): Omit<SpotRow, 'id' | 'created_at' | 'user_id'> & { user_id: string } {
+  return {
+    name: spot.name,
+    lat: spot.lat,
+    lon: spot.lon,
+    type: spot.type,
+    facing_angle: spot.facingAngle,
+    notes: spot.notes ?? null,
+    optimal_tide: spot.optimalTide ?? null,
+    max_safe_wave_height: spot.maxSafeWaveHeight ?? null,
+    user_id: userId,
+  };
+}
+
+function catchRowToCatchLog(row: CatchRow): CatchLog {
+  return {
+    id: row.id,
+    spotId: row.spot_id,
+    author: row.author,
+    species: row.species,
+    weightKg: row.weight_kg ?? undefined,
+    lengthCm: row.length_cm ?? undefined,
+    baitOrLure: row.bait_or_lure,
+    photoUrl: row.photo_url ?? undefined,
+    createdAt: row.created_at,
+    conditions: row.conditions as CatchLog['conditions'],
+  };
+}
+
+function catchLogToSupabase(entry: CatchLog, userId: string): Omit<CatchRow, 'id' | 'created_at' | 'user_id'> & { user_id: string } {
+  return {
+    spot_id: entry.spotId,
+    author: entry.author,
+    species: entry.species,
+    weight_kg: entry.weightKg ?? null,
+    length_cm: entry.lengthCm ?? null,
+    bait_or_lure: entry.baitOrLure,
+    photo_url: entry.photoUrl ?? null,
+    conditions: entry.conditions,
+    user_id: userId,
+  };
+}
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<AppTab>('dashboard');
 
-  const [spots, setSpots] = useState<Spot[]>(() => {
-    try {
-      const saved = localStorage.getItem(SPOTS_KEY);
-      return saved ? (JSON.parse(saved) as Spot[]) : DEFAULT_SPOTS;
-    } catch {
-      return DEFAULT_SPOTS;
-    }
-  });
-
-  const [catches, setCatches] = useState<CatchLog[]>(() => {
-    try {
-      const saved = localStorage.getItem(CATCHES_KEY);
-      return saved ? (JSON.parse(saved) as CatchLog[]) : [];
-    } catch {
-      return [];
-    }
-  });
+  const [spots, setSpots] = useState<Spot[]>(DEFAULT_SPOTS);
+  const [catches, setCatches] = useState<CatchLog[]>([]);
+  const [userId, setUserId] = useState<string>('');
+  const [loading, setLoading] = useState(true);
 
   const [selectedSpotId, setSelectedSpotId] = useState<string>(spots[0]?.id ?? 'samil');
   const [selectedHourIso, setSelectedHourIso] = useState<string | null>(null);
@@ -74,20 +144,159 @@ export default function App() {
   const [mapClickLatLng, setMapClickLatLng] = useState<{ lat: number; lon: number } | null>(null);
   const [isAddCatchOpen, setIsAddCatchOpen] = useState(false);
 
+  // Cargar datos de Supabase al montar y cuando cambie el usuario
   useEffect(() => {
-    localStorage.setItem(SPOTS_KEY, JSON.stringify(spots));
-  }, [spots]);
+    let mounted = true;
 
+    async function loadData() {
+      const uid = await getCurrentUserId();
+      if (!mounted) return;
+      setUserId(uid);
+
+      // Cargar spots
+      const { data: spotsData, error: spotsError } = await supabase
+        .from('spots')
+        .select('*')
+        .eq('user_id', uid)
+        .order('created_at', { ascending: false });
+
+      if (!mounted) return;
+      if (spotsError) {
+        console.error('Error cargando spots:', spotsError);
+        setSpots(DEFAULT_SPOTS);
+      } else if (spotsData && spotsData.length > 0) {
+        setSpots(spotsData.map(spotRowToSpot));
+      } else {
+        setSpots(DEFAULT_SPOTS);
+      }
+
+      // Cargar catches
+      const { data: catchesData, error: catchesError } = await supabase
+        .from('catches')
+        .select('*')
+        .eq('user_id', uid)
+        .order('created_at', { ascending: false });
+
+      if (!mounted) return;
+      if (catchesError) {
+        console.error('Error cargando catches:', catchesError);
+        setCatches([]);
+      } else if (catchesData) {
+        setCatches(catchesData.map(catchRowToCatchLog));
+      }
+
+      setLoading(false);
+    }
+
+    loadData();
+
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  // Escuchar cambios en tiempo real en spots
   useEffect(() => {
-    localStorage.setItem(CATCHES_KEY, JSON.stringify(catches));
-  }, [catches]);
+    if (!userId) return;
+
+    const channel = supabase
+      .channel('spots-changes')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'spots',
+          filter: `user_id=eq.${userId}`,
+        },
+        () => {
+          // Recargar spots cuando cambien
+          supabase
+            .from('spots')
+            .select('*')
+            .eq('user_id', userId)
+            .order('created_at', { ascending: false })
+            .then(({ data }) => {
+              if (data) setSpots(data.map(spotRowToSpot));
+            });
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [userId]);
+
+  // Escuchar cambios en tiempo real en catches
+  useEffect(() => {
+    if (!userId) return;
+
+    const channel = supabase
+      .channel('catches-changes')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'catches',
+          filter: `user_id=eq.${userId}`,
+        },
+        () => {
+          supabase
+            .from('catches')
+            .select('*')
+            .eq('user_id', userId)
+            .order('created_at', { ascending: false })
+            .then(({ data }) => {
+              if (data) setCatches(data.map(catchRowToCatchLog));
+            });
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [userId]);
+
+  // Guardar spots en Supabase cuando cambien localmente
+  useEffect(() => {
+    if (!userId || loading) return;
+
+    const handleSave = async () => {
+      const spotRows = spots.map((s) => spotToSupabase(s, userId));
+      // Upsert: insertar o actualizar
+      const { error } = await supabase.from('spots').upsert(spotRows, { onConflict: 'id' });
+      if (error) {
+        console.error('Error guardando spots:', error);
+      }
+    };
+
+    handleSave();
+  }, [spots, userId, loading]);
+
+  // Guardar catches en Supabase cuando cambien localmente
+  useEffect(() => {
+    if (!userId || loading) return;
+
+    const handleSave = async () => {
+      const catchRows = catches.map((c) => catchLogToSupabase(c, userId));
+      const { error } = await supabase.from('catches').upsert(catchRows, { onConflict: 'id' });
+      if (error) {
+        console.error('Error guardando catches:', error);
+      }
+    };
+
+    handleSave();
+  }, [catches, userId, loading]);
 
   const activeSpot = useMemo(
     () => spots.find((s) => s.id === selectedSpotId) ?? spots[0],
     [spots, selectedSpotId]
   );
 
-  const { forecast, tides, loading, error } = useSpotForecast(activeSpot);
+  const { forecast, tides, loading: forecastLoading, error } = useSpotForecast(activeSpot);
 
   // Al cambiar de spot o cargar datos, resetear a la primera hora disponible
   useEffect(() => {
@@ -110,14 +319,44 @@ export default function App() {
     return calculateFishingScore(activeSpot, currentHour, pressure6hAgo);
   }, [activeSpot, currentHour, pressure6hAgo]);
 
-  const handleAddSpot = (newSpot: Spot) => {
-    setSpots((prev) => [...prev, newSpot]);
-    setSelectedSpotId(newSpot.id);
+  const handleAddSpot = async (newSpot: Spot) => {
+    if (!userId) return;
+
+    const spotWithId = { ...newSpot, id: crypto.randomUUID() };
+    setSpots((prev) => [...prev, spotWithId]);
+    setSelectedSpotId(spotWithId.id);
     setActiveTab('dashboard');
+
+    // Guardar en Supabase
+    const { error } = await supabase.from('spots').insert([spotToSupabase(spotWithId, userId)]);
+    if (error) {
+      console.error('Error guardando spot:', error);
+    }
   };
 
-  const handleAddCatch = (entry: CatchLog) => {
-    setCatches((prev) => [entry, ...prev]);
+  const handleAddCatch = async (entry: CatchLog) => {
+    if (!userId) return;
+
+    const entryWithId = { ...entry, id: crypto.randomUUID(), createdAt: new Date().toISOString() };
+    setCatches((prev) => [entryWithId, ...prev]);
+
+    // Guardar en Supabase
+    const { error } = await supabase.from('catches').insert([catchLogToSupabase(entryWithId, userId)]);
+    if (error) {
+      console.error('Error guardando catch:', error);
+    }
+  };
+
+  const handleSignIn = async () => {
+    const email = window.prompt('Introduce tu email para iniciar sesión:');
+    if (!email) return;
+
+    const { error } = await supabase.auth.signInWithOtp({ email });
+    if (error) {
+      alert('Error al enviar el enlace mágico: ' + error.message);
+    } else {
+      alert('Revisa tu email para completar el inicio de sesión.');
+    }
   };
 
   return (
@@ -145,20 +384,51 @@ export default function App() {
               ))}
             </select>
           </div>
+
+          {userId ? (
+            <button
+              type="button"
+              onClick={handleSignIn}
+              className="text-xs text-slate-400 hover:text-white"
+            >
+              Cambiar usuario
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={handleSignIn}
+              className="text-xs bg-sky-500/20 text-sky-400 px-2 py-1 rounded hover:bg-sky-500/40"
+            >
+              Iniciar sesión
+            </button>
+          )}
         </div>
       </header>
 
       <main className="mx-auto max-w-2xl space-y-4 px-4 pt-4">
-        {activeTab === 'dashboard' && (
+        {loading && userId === '' && (
+          <div className="flex items-center justify-center gap-2 rounded-2xl border border-slate-800 bg-slate-900/70 p-8 text-sm text-slate-400">
+            <Loader2 className="h-4 w-4 animate-spin text-sky-400" />
+            Iniciando sesión y cargando datos...
+          </div>
+        )}
+
+        {!loading && userId === '' && (
+          <div className="rounded-2xl border border-rose-500/40 bg-rose-500/10 p-4 text-sm text-rose-200">
+            Inicia sesión para usar la app compartida.
+          </div>
+        )}
+
+        {!loading && userId && activeTab === 'dashboard' && (
           <>
-            {loading && (
+            {forecastLoading && (
               <div className="flex items-center justify-center gap-2 rounded-2xl border border-slate-800 bg-slate-900/70 p-8 text-sm text-slate-400">
                 <Loader2 className="h-4 w-4 animate-spin text-sky-400" />
                 Cargando meteo y oleaje...
               </div>
             )}
 
-            {error && !loading && (
+            {error && !forecastLoading && (
               <div className="rounded-2xl border border-rose-500/40 bg-rose-500/10 p-4 text-sm text-rose-200">
                 {error}
               </div>
@@ -184,7 +454,7 @@ export default function App() {
           </>
         )}
 
-        {activeTab === 'map' && (
+        {!loading && userId && activeTab === 'map' && (
           <SpotsMap
             spots={spots}
             selectedSpotId={selectedSpotId}
@@ -200,7 +470,7 @@ export default function App() {
           />
         )}
 
-        {activeTab === 'catches' && (
+        {!loading && userId && activeTab === 'catches' && (
           <CatchFeed
             catches={catches}
             spots={spots}
