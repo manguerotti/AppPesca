@@ -48,17 +48,33 @@ export async function fetchTides(
 
   if (proxyUrl) {
     try {
-      const res = await fetch(`${proxyUrl}?lat=${lat}&lon=${lon}&date=${date.toISOString()}`, {
+      // MeteoGalicia espera fecha en formato YYYY-MM-DD, no ISO con hora
+      const dateStr = date.toISOString().slice(0, 10);
+      const res = await fetch(`${proxyUrl}?lat=${lat}&lon=${lon}&date=${dateStr}`, {
         signal,
       });
       if (res.ok) {
-        const remote = (await res.json()) as MeteoGaliciaResponse;
+        const json = await res.json();
+        // Si el proxy ya devolvió TideData procesado (tiene stationName e isFallback),
+        // lo usamos directamente. Si es MeteoGaliciaResponse crudo, lo procesamos.
+        if ((json as TideData).stationName && (json as TideData).isFallback !== undefined) {
+          return json as TideData;
+        }
+        const remote = json as MeteoGaliciaResponse;
         return processTideData(remote, lat, lon);
       }
+      console.warn(
+        `MeteoGalicia proxy returned ${res.status} ${res.statusText}, usando fallback local`
+      );
     } catch (err) {
       if ((err as Error).name === 'AbortError') throw err;
       console.warn('Fallo al obtener mareas remotas, usando fallback local:', err);
     }
+  } else {
+    console.warn(
+      'VITE_TIDES_API_URL no está definida. Usando fallback astronómico. ' +
+      'Reinicia el servidor de desarrollo después de crear/editar .env'
+    );
   }
 
   return generateFallbackTides(date);
