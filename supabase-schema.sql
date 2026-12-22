@@ -36,6 +36,12 @@ create table catches (
   user_id uuid references auth.users not null
 );
 
+-- Privilegios de tabla para el rol authenticated
+-- RLS decide qué filas puede acceder cada usuario; GRANT permite esas operaciones al rol.
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on table public.spots to authenticated;
+grant select, insert, update, delete on table public.catches to authenticated;
+
 -- Habilitar Row Level Security
 alter table spots enable row level security;
 alter table catches enable row level security;
