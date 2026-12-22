@@ -88,8 +88,9 @@ function spotRowToSpot(row: SpotRow): Spot {
   };
 }
 
-function spotToSupabase(spot: Spot, userId: string): Omit<SpotRow, 'id' | 'created_at' | 'user_id'> & { user_id: string } {
+function spotToSupabase(spot: Spot, userId: string): Omit<SpotRow, 'created_at'> {
   return {
+    id: spot.id,
     name: spot.name,
     lat: spot.lat,
     lon: spot.lon,
@@ -117,8 +118,9 @@ function catchRowToCatchLog(row: CatchRow): CatchLog {
   };
 }
 
-function catchLogToSupabase(entry: CatchLog, userId: string): Omit<CatchRow, 'id' | 'created_at' | 'user_id'> & { user_id: string } {
+function catchLogToSupabase(entry: CatchLog, userId: string): Omit<CatchRow, 'created_at'> {
   return {
+    id: entry.id,
     spot_id: entry.spotId,
     author: entry.author,
     species: entry.species,
@@ -311,36 +313,6 @@ export default function App() {
     };
   }, [userId]);
 
-  // Guardar spots en Supabase cuando cambien localmente
-  useEffect(() => {
-    if (!userId || loading) return;
-
-    const handleSave = async () => {
-      const spotRows = spots.map((s) => spotToSupabase(s, userId));
-      // Upsert: insertar o actualizar
-      const { error } = await supabase.from('spots').upsert(spotRows, { onConflict: 'id' });
-      if (error) {
-        console.error('Error guardando spots:', error);
-      }
-    };
-
-    handleSave();
-  }, [spots, userId, loading]);
-
-  // Guardar catches en Supabase cuando cambien localmente
-  useEffect(() => {
-    if (!userId || loading) return;
-
-    const handleSave = async () => {
-      const catchRows = catches.map((c) => catchLogToSupabase(c, userId));
-      const { error } = await supabase.from('catches').upsert(catchRows, { onConflict: 'id' });
-      if (error) {
-        console.error('Error guardando catches:', error);
-      }
-    };
-
-    handleSave();
-  }, [catches, userId, loading]);
 
   const activeSpot = useMemo(
     () => spots.find((s) => s.id === selectedSpotId) ?? spots[0],
