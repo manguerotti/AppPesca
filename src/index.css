@@ -1,0 +1,6 @@
+@import "tailwindcss";
+
+/* Modo oscuro para los tiles de OpenStreetMap (no afecta al satélite si lo aplicas con una clase) */
+.dark-map-tiles {
+  filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%);
+}

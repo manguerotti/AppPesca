@@ -1,0 +1,133 @@
+declare global {
+  interface ImportMetaEnv {
+    readonly VITE_TIDES_API_URL?: string;
+  }
+
+  interface ImportMeta {
+    readonly env: ImportMetaEnv;
+  }
+}
+
+export type TideType = 'high' | 'low';
+
+export interface TideEvent {
+  time: string; // ISO string
+  type: TideType;
+  height: number; // metros sobre el cero hidrográfico
+  coefficient?: number; // 20-120 (mareas muertas vs vivas)
+}
+
+export interface TideSeriesPoint {
+  time: string;
+  height: number;
+  state: 'rising' | 'falling' | 'slack';
+}
+
+export interface TideData {
+  stationName: string;
+  events: TideEvent[];
+  hourly: TideSeriesPoint[];
+  isFallback: boolean;
+}
+
+/**
+ * Obtiene mareas para una ubicación.
+ * En local usa un fallback astronómico simplificado (periodo semidiurno ~12h 25m)
+ * hasta que conectes tu proxy a MeteoGalicia / IHM / Stormglass.
+ */
+export async function fetchTides(
+  lat: number,
+  lon: number,
+  date: Date = new Date(),
+  signal?: AbortSignal
+): Promise<TideData> {
+  // Si en el futuro añades un proxy propio (ej. VITE_TIDES_API_URL), lo usará aquí:
+  const proxyUrl = import.meta.env.VITE_TIDES_API_URL;
+
+  if (proxyUrl) {
+    try {
+      const res = await fetch(`${proxyUrl}?lat=${lat}&lon=${lon}&date=${date.toISOString()}`, {
+        signal,
+      });
+      if (res.ok) {
+        const remote = await res.json();
+        return { ...remote, isFallback: false };
+      }
+    } catch (err) {
+      if ((err as Error).name === 'AbortError') throw err;
+      console.warn('Fallo al obtener mareas remotas, usando fallback local:', err);
+    }
+  }
+
+  return generateFallbackTides(date);
+}
+
+/**
+ * Simulación semidiurna realista (útil para desarrollo local de UI y gráficos).
+ * Periodo lunar aproximado: 12.42 horas (44712 segundos).
+ */
+function generateFallbackTides(startDate: Date): TideData {
+  const start = new Date(startDate);
+  start.setHours(0, 0, 0, 0);
+
+  const LUNAR_CYCLE_MS = 12.42 * 60 * 60 * 1000;
+  const MEAN_LEVEL = 2.1; // metros (típico Atlántico / Rías Baixas)
+  const AMPLITUDE = 1.45; // metros
+  const PHASE_OFFSET_MS = 3.2 * 60 * 60 * 1000; // desfase arbitrario
+
+  const heightAt = (tMs: number) =>
+    Number((MEAN_LEVEL + AMPLITUDE * Math.sin((2 * Math.PI * (tMs + PHASE_OFFSET_MS)) / LUNAR_CYCLE_MS)).toFixed(2));
+
+  // Serie horaria para 48h
+  const hourly: TideSeriesPoint[] = [];
+  for (let h = 0; h < 48; h++) {
+    const tMs = start.getTime() + h * 3600 * 1000;
+    const prev = heightAt(tMs - 15 * 60 * 1000);
+    const curr = heightAt(tMs);
+    const next = heightAt(tMs + 15 * 60 * 1000);
+
+    let state: TideSeriesPoint['state'] = 'rising';
+    if (Math.abs(next - prev) < 0.05) state = 'slack';
+    else if (next < prev) state = 'falling';
+
+    hourly.push({
+      time: new Date(tMs).toISOString().slice(0, 16),
+      height: curr,
+      state,
+    });
+  }
+
+  // Detectar pleamares y bajamares (extremos locales) en esas 48h
+  const events: TideEvent[] = [];
+  const stepMs = 10 * 60 * 1000;
+  let prevH = heightAt(start.getTime() - stepMs);
+  let currH = heightAt(start.getTime());
+
+  for (let t = start.getTime() + stepMs; t < start.getTime() + 48 * 3600 * 1000; t += stepMs) {
+    const nextH = heightAt(t);
+    if (currH > prevH && currH >= nextH) {
+      events.push({
+        time: new Date(t - stepMs).toISOString().slice(0, 16),
+        type: 'high',
+        height: currH,
+        coefficient: 78,
+      });
+    } else if (currH < prevH && currH <= nextH) {
+      events.push({
+        time: new Date(t - stepMs).toISOString().slice(0, 16),
+        type: 'low',
+        height: currH,
+        coefficient: 78,
+      });
+    }
+    prevH = currH;
+    currH = nextH;
+  }
+
+  return {
+    stationName: 'Simulación local (Rías Baixas)',
+    events,
+    hourly,
+    isFallback: true,
+  };
+}

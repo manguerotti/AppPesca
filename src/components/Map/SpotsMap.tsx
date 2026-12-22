@@ -1,0 +1,94 @@
+/// <reference types="vite/client" />
+
+import { useState } from 'react';
+import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
+import { Layers, Plus } from 'lucide-react';
+import 'leaflet/dist/leaflet.css';
+import type { Spot } from '../../types/fishing';
+
+interface SpotsMapProps {
+  spots: Spot[];
+  selectedSpotId: string;
+  onSelectSpot: (spot: Spot) => void;
+  onOpenAddSpot: () => void;
+}
+
+const LAYERS = {
+  dark: {
+    name: 'Mapa',
+    url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+    attribution: '&copy; OpenStreetMap contributors',
+  },
+  satellite: {
+    name: 'Satélite',
+    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+    attribution: 'Tiles &copy; Esri',
+  },
+};
+
+export function SpotsMap({
+  spots,
+  selectedSpotId,
+  onSelectSpot,
+  onOpenAddSpot,
+}: SpotsMapProps) {
+  const [layer, setLayer] = useState<'dark' | 'satellite'>('dark');
+
+  const activeSpot = spots.find((s) => s.id === selectedSpotId) ?? spots[0];
+  const center: [number, number] = activeSpot
+    ? [activeSpot.lat, activeSpot.lon]
+    : [42.2328, -8.7226]; // Vigo por defecto
+
+  return (
+    <div className="relative h-[calc(100vh-140px)] min-h-[420px] w-full overflow-hidden rounded-2xl border border-slate-800">
+      <MapContainer center={center} zoom={12} className="h-full w-full z-0">
+        <TileLayer
+            url={LAYERS[layer].url}
+            attribution={LAYERS[layer].attribution}
+            className={layer === 'dark' ? 'dark-map-tiles' : ''}
+        />
+
+        {spots.map((spot) => (
+          <Marker
+            key={spot.id}
+            position={[spot.lat, spot.lon]}
+            eventHandlers={{
+              click: () => onSelectSpot(spot),
+            }}
+          >
+            <Popup>
+              <div className="text-slate-900">
+                <p className="font-bold">{spot.name}</p>
+                <p className="text-xs capitalize">
+                  {spot.type} · Mira a {spot.facingAngle}°
+                </p>
+                {spot.notes && <p className="mt-1 text-xs italic">{spot.notes}</p>}
+              </div>
+            </Popup>
+          </Marker>
+        ))}
+      </MapContainer>
+
+      {/* Controles flotantes */}
+      <div className="absolute right-3 top-3 z-[1000] flex flex-col gap-2">
+        <button
+          type="button"
+          onClick={() => setLayer((l) => (l === 'dark' ? 'satellite' : 'dark'))}
+          className="flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900/90 px-3 py-2 text-xs font-medium text-white shadow-lg backdrop-blur"
+        >
+          <Layers className="h-4 w-4 text-sky-400" />
+          {layer === 'dark' ? 'Satélite' : 'Mapa'}
+        </button>
+
+        <button
+          type="button"
+          onClick={onOpenAddSpot}
+          className="flex items-center gap-1.5 rounded-xl bg-sky-500 px-3 py-2 text-xs font-semibold text-slate-950 shadow-lg hover:bg-sky-400"
+        >
+          <Plus className="h-4 w-4" />
+          Nuevo spot
+        </button>
+      </div>
+    </div>
+  );
+}
