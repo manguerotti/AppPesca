@@ -10,6 +10,7 @@ import { SpotsMap } from './components/Map/SpotsMap';
 import { AddSpotModal } from './components/Map/AddSpotModal';
 import { CatchFeed } from './components/CatchLog/CatchFeed';
 import { AddCatchModal } from './components/CatchLog/AddCatchModal';
+import { AuthModal } from './components/Auth/AuthModal';
 import { BottomNav, type AppTab } from './components/Layout/BottomNav';
 import type { CatchLog, Spot, SpotType } from './types/fishing';
 
@@ -143,6 +144,7 @@ export default function App() {
   const [isAddSpotOpen, setIsAddSpotOpen] = useState(false);
   const [mapClickLatLng, setMapClickLatLng] = useState<{ lat: number; lon: number } | null>(null);
   const [isAddCatchOpen, setIsAddCatchOpen] = useState(false);
+  const [isAuthOpen, setIsAuthOpen] = useState(false);
 
   // Cargar datos de Supabase al montar y cuando cambie el usuario
   useEffect(() => {
@@ -203,7 +205,7 @@ export default function App() {
     };
   }, []);
 
-  // Mantener el estado de sesión sincronizado después de abrir el Magic Link
+  // Mantener el estado de sesión sincronizado después de iniciar sesión
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
       const uid = session?.user.id ?? '';
@@ -396,23 +398,6 @@ export default function App() {
     }
   };
 
-  const handleSignIn = async () => {
-    const email = window.prompt('Introduce tu email para iniciar sesión:');
-    if (!email) return;
-
-    const { error } = await supabase.auth.signInWithOtp({
-      email,
-      options: {
-        emailRedirectTo: window.location.origin,
-      },
-    });
-    if (error) {
-      alert('Error al enviar el enlace mágico: ' + error.message);
-    } else {
-      alert('Revisa tu email para completar el inicio de sesión.');
-    }
-  };
-
   const handleSignOut = async () => {
     const { error } = await supabase.auth.signOut();
     if (error) {
@@ -457,7 +442,7 @@ export default function App() {
           ) : (
             <button
               type="button"
-              onClick={handleSignIn}
+              onClick={() => setIsAuthOpen(true)}
               className="text-xs bg-sky-500/20 text-sky-400 px-2 py-1 rounded hover:bg-sky-500/40"
             >
               Iniciar sesión
@@ -541,6 +526,8 @@ export default function App() {
       </main>
 
       <BottomNav activeTab={activeTab} onChangeTab={setActiveTab} />
+
+      {isAuthOpen && <AuthModal onClose={() => setIsAuthOpen(false)} />}
 
       {isAddSpotOpen && (
         <AddSpotModal

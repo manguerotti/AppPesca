@@ -1,0 +1,161 @@
+import { useState } from 'react';
+import { Eye, EyeOff, X } from 'lucide-react';
+import { supabase } from '../../lib/supabase';
+
+interface AuthModalProps {
+  onClose: () => void;
+}
+
+export function AuthModal({ onClose }: AuthModalProps) {
+  const [mode, setMode] = useState<'login' | 'signup'>('login');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
+
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setLoading(true);
+    setError(null);
+    setSuccess(null);
+
+    if (!email.trim() || password.length < 6) {
+      setError('Introduce un email válido y una contraseña de al menos 6 caracteres.');
+      setLoading(false);
+      return;
+    }
+
+    if (mode === 'login') {
+      const { error: signInError } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password,
+      });
+
+      if (signInError) {
+        setError(signInError.message);
+      } else {
+        onClose();
+      }
+    } else {
+      const { error: signUpError } = await supabase.auth.signUp({
+        email: email.trim(),
+        password,
+        options: {
+          emailRedirectTo: window.location.origin,
+        },
+      });
+
+      if (signUpError) {
+        setError(signUpError.message);
+      } else {
+        setSuccess('Cuenta creada. Revisa tu email si la confirmación está activada.');
+      }
+    }
+
+    setLoading(false);
+  };
+
+  return (
+    <div className="fixed inset-0 z-[2000] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
+      <form
+        onSubmit={handleSubmit}
+        className="w-full max-w-sm space-y-4 rounded-2xl border border-slate-800 bg-slate-900 p-5 text-sm"
+      >
+        <div className="flex items-center justify-between">
+          <h2 className="text-base font-bold text-white">
+            {mode === 'login' ? 'Iniciar sesión' : 'Crear cuenta'}
+          </h2>
+          <button type="button" onClick={onClose} className="text-slate-400 hover:text-white">
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2 rounded-xl bg-slate-950 p-1">
+          <button
+            type="button"
+            onClick={() => {
+              setMode('login');
+              setError(null);
+              setSuccess(null);
+            }}
+            className={`rounded-lg px-3 py-2 font-medium ${
+              mode === 'login' ? 'bg-sky-500 text-slate-950' : 'text-slate-400'
+            }`}
+          >
+            Entrar
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setMode('signup');
+              setError(null);
+              setSuccess(null);
+            }}
+            className={`rounded-lg px-3 py-2 font-medium ${
+              mode === 'signup' ? 'bg-sky-500 text-slate-950' : 'text-slate-400'
+            }`}
+          >
+            Crear cuenta
+          </button>
+        </div>
+
+        <input
+          type="email"
+          required
+          autoComplete="email"
+          placeholder="Email"
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
+          className="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2.5 text-white outline-none focus:border-sky-500"
+        />
+
+        <div className="relative">
+          <input
+            type={showPassword ? 'text' : 'password'}
+            required
+            minLength={6}
+            autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+            placeholder="Contraseña"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            className="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2.5 pr-10 text-white outline-none focus:border-sky-500"
+          />
+          <button
+            type="button"
+            onClick={() => setShowPassword((visible) => !visible)}
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400"
+            aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+          >
+            {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+          </button>
+        </div>
+
+        {error && (
+          <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-rose-200">
+            {error}
+          </div>
+        )}
+
+        {success && (
+          <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-emerald-200">
+            {success}
+          </div>
+        )}
+
+        <button
+          type="submit"
+          disabled={loading}
+          className="w-full rounded-xl bg-sky-500 py-2.5 font-semibold text-slate-950 disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {loading
+            ? 'Procesando...'
+            : mode === 'login'
+              ? 'Entrar'
+              : 'Crear cuenta'}
+        </button>
+      </form>
+    </div>
+  );
+}
