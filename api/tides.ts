@@ -99,7 +99,7 @@ function parseTideTime(dateStr: string, timeStr: string): string {
   return d.toISOString().slice(0, 16); // YYYY-MM-DDTHH:MM
 }
 
-export default async function handler(
+module.exports = async function handler(
   req: { query: Record<string, string | string[]> },
   res: {
     status: (code: number) => { json: (body: unknown) => void };
