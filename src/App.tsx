@@ -6,6 +6,7 @@ import { supabase, getCurrentUserId } from './lib/supabase';
 import { FishingDashboard } from './components/Dashboard/FishingDashboard';
 import { TideChart } from './components/Dashboard/TideChart';
 import { HourlyStrip } from './components/Dashboard/HourlyStrip';
+import { ForecastDaySelector } from './components/Dashboard/ForecastDaySelector';
 import { SpotsMap } from './components/Map/SpotsMap';
 import { AddSpotModal } from './components/Map/AddSpotModal';
 import { CatchFeed } from './components/CatchLog/CatchFeed';
@@ -13,6 +14,13 @@ import { AddCatchModal } from './components/CatchLog/AddCatchModal';
 import { AuthModal } from './components/Auth/AuthModal';
 import { BottomNav, type AppTab } from './components/Layout/BottomNav';
 import type { CatchLog, Spot, SpotType } from './types/fishing';
+import {
+  getForecastDayKeys,
+  getForecastHoursForDay,
+  getInitialForecastHour,
+  getLocalDateKey,
+  getVisibleForecastHours,
+} from './lib/forecast-selection';
 
 const DEFAULT_SPOTS: Spot[] = [
   {
@@ -142,6 +150,7 @@ export default function App() {
   const [loading, setLoading] = useState(true);
 
   const [selectedSpotId, setSelectedSpotId] = useState<string>(spots[0]?.id ?? 'samil');
+  const [selectedDayKey, setSelectedDayKey] = useState(() => getLocalDateKey(new Date()));
   const [selectedHourIso, setSelectedHourIso] = useState<string | null>(null);
   const [isAddSpotOpen, setIsAddSpotOpen] = useState(false);
   const [mapClickLatLng, setMapClickLatLng] = useState<{ lat: number; lon: number } | null>(null);
@@ -319,21 +328,48 @@ export default function App() {
     [spots, selectedSpotId]
   );
 
-  const { forecast, tides, loading: forecastLoading, error } = useSpotForecast(activeSpot);
+  const {
+    forecast,
+    tides,
+    loading: forecastLoading,
+    tidesLoading,
+    error,
+  } = useSpotForecast(activeSpot, selectedDayKey);
+  const forecastDays = useMemo(() => getForecastDayKeys(forecast), [forecast]);
+  const selectedDayHours = useMemo(
+    () => getForecastHoursForDay(forecast, selectedDayKey),
+    [forecast, selectedDayKey]
+  );
+  const visibleForecastHours = useMemo(
+    () => getVisibleForecastHours(forecast, selectedDayKey),
+    [forecast, selectedDayKey]
+  );
 
-  // Al cambiar de spot o cargar datos, resetear a la primera hora disponible
   useEffect(() => {
-    if (forecast.length > 0 && !forecast.some((h) => h.time === selectedHourIso)) {
-      setSelectedHourIso(forecast[0].time);
+    if (forecastDays.length === 0 || forecastDays.includes(selectedDayKey)) return;
+
+    const todayKey = getLocalDateKey(new Date());
+    setSelectedDayKey(forecastDays.includes(todayKey) ? todayKey : forecastDays[0]);
+    setSelectedHourIso(null);
+  }, [forecastDays, selectedDayKey]);
+
+  useEffect(() => {
+    if (selectedDayHours.length === 0) return;
+    if (!selectedDayHours.some((hour) => hour.time === selectedHourIso)) {
+      const initialHour = getInitialForecastHour(forecast, selectedDayKey);
+      if (initialHour) {
+        const initialDayKey = initialHour.time.slice(0, 10);
+        if (initialDayKey !== selectedDayKey) setSelectedDayKey(initialDayKey);
+        setSelectedHourIso(initialHour.time);
+      }
     }
-  }, [forecast, selectedHourIso]);
+  }, [forecast, selectedDayHours, selectedDayKey, selectedHourIso]);
 
-  const currentHourIndex = useMemo(() => {
-    const idx = forecast.findIndex((h) => h.time === selectedHourIso);
-    return idx >= 0 ? idx : 0;
-  }, [forecast, selectedHourIso]);
-
-  const currentHour = forecast[currentHourIndex] ?? null;
+  const currentHourIndex = useMemo(
+    () => forecast.findIndex((hour) => hour.time === selectedHourIso),
+    [forecast, selectedHourIso]
+  );
+  const currentHour = selectedDayHours.find((hour) => hour.time === selectedHourIso) ?? null;
   const pressure6hAgo =
     currentHourIndex >= 6 ? forecast[currentHourIndex - 6]?.pressure ?? null : null;
 
@@ -452,20 +488,36 @@ export default function App() {
               </div>
             )}
 
+            {!forecastLoading && forecastDays.length > 0 && (
+              <ForecastDaySelector
+                days={forecastDays}
+                selectedDayKey={selectedDayKey}
+                onSelectDay={(dayKey) => {
+                  setSelectedDayKey(dayKey);
+                  setSelectedHourIso(null);
+                }}
+              />
+            )}
+
             {!loading && !error && activeSpot && currentHour && score && (
               <>
                 <FishingDashboard
                   spot={activeSpot}
                   current={currentHour}
                   score={score}
+                  scoreLoading={tidesLoading}
                 />
-                {tides && (
+                {tidesLoading ? (
+                  <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4 text-sm text-slate-400">
+                    Cargando mareas...
+                  </div>
+                ) : tides ? (
                   <TideChart tides={tides} currentTimeIso={currentHour.time} />
-                )}
+                ) : null}
                 <HourlyStrip
-                  hours={forecast}
+                  hours={visibleForecastHours}
                   selectedTime={currentHour.time}
-                  onSelectHour={(h) => setSelectedHourIso(h.time)}
+                  onSelectHour={(hour) => setSelectedHourIso(hour.time)}
                 />
               </>
             )}

@@ -29,6 +29,20 @@ export function TideChart({ tides, currentTimeIso }: TideChartProps) {
   const currentHourLabel = currentTimeIso ? formatHour(currentTimeIso) : chartData[0]?.time;
   const nextEvents = tides.events.slice(0, 4);
 
+  if (tides.hourly.length === 0) {
+    return (
+      <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
+        <div className="mb-3">
+          <h2 className="text-sm font-semibold text-white">Curva de mareas (24h)</h2>
+          <p className="text-xs text-slate-400">{tides.stationName}</p>
+        </div>
+        <p className="py-8 text-center text-sm text-slate-400">
+          No hay datos de mareas para este día.
+        </p>
+      </div>
+    );
+  }
+
   return (
     <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
       <div className="mb-3 flex items-center justify-between">
