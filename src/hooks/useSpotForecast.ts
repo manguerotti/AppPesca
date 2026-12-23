@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { fetchWeatherForecast } from '../api/openMeteo';
 import { fetchMarineForecast } from '../api/marine';
 import { fetchTides, type TideData } from '../api/tides';
@@ -8,56 +8,58 @@ interface UseSpotForecastResult {
   forecast: ForecastHour[];
   tides: TideData | null;
   loading: boolean;
+  tidesLoading: boolean;
   error: string | null;
 }
 
-export function useSpotForecast(spot: Spot | undefined): UseSpotForecastResult {
-  const [forecast, setForecast] = useState<ForecastHour[]>([]);
+export function useSpotForecast(
+  spot: Spot | undefined,
+  selectedDateKey: string
+): UseSpotForecastResult {
+  const [forecastBase, setForecastBase] = useState<ForecastHour[]>([]);
   const [tides, setTides] = useState<TideData | null>(null);
   const [loading, setLoading] = useState(false);
+  const [tidesLoading, setTidesLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!spot) return;
+    if (!spot) {
+      setForecastBase([]);
+      setLoading(false);
+      return;
+    }
 
     const controller = new AbortController();
     const { signal } = controller;
 
-    async function loadData(activeSpot: Spot) {
+    async function loadForecast(activeSpot: Spot) {
       setLoading(true);
       setError(null);
+      setForecastBase([]);
 
       try {
-        const [weather, marine, tideData] = await Promise.all([
+        const [weather, marine] = await Promise.all([
           fetchWeatherForecast(activeSpot.lat, activeSpot.lon, 3, signal),
           fetchMarineForecast(activeSpot.lat, activeSpot.lon, 3, signal),
-          fetchTides(activeSpot.lat, activeSpot.lon, new Date(), signal),
         ]);
+        const marineByTime = new Map(marine.map((hour) => [hour.time.slice(0, 13), hour]));
 
-        // Indexar marine y mareas por timestamp ISO (YYYY-MM-DDTHH:MM)
-        const marineByTime = new Map(marine.map((m) => [m.time.slice(0, 13), m]));
-        const tideByTime = new Map(tideData.hourly.map((t) => [t.time.slice(0, 13), t]));
-
-        const merged: ForecastHour[] = weather.map((w) => {
-          const key = w.time.slice(0, 13);
-          const m = marineByTime.get(key);
-          const t = tideByTime.get(key);
-
-          return {
-            ...w,
-            waveHeight: m?.waveHeight ?? null,
-            waveDirection: m?.waveDirection ?? null,
-            wavePeriod: m?.wavePeriod ?? null,
-            swellHeight: m?.swellHeight ?? null,
-            swellPeriod: m?.swellPeriod ?? null,
-            seaSurfaceTemp: m?.seaSurfaceTemp ?? null,
-            tideHeight: t?.height ?? null,
-            tideState: t?.state ?? null,
-          };
-        });
-
-        setForecast(merged);
-        setTides(tideData);
+        setForecastBase(
+          weather.map((hour) => {
+            const marineHour = marineByTime.get(hour.time.slice(0, 13));
+            return {
+              ...hour,
+              waveHeight: marineHour?.waveHeight ?? null,
+              waveDirection: marineHour?.waveDirection ?? null,
+              wavePeriod: marineHour?.wavePeriod ?? null,
+              swellHeight: marineHour?.swellHeight ?? null,
+              swellPeriod: marineHour?.swellPeriod ?? null,
+              seaSurfaceTemp: marineHour?.seaSurfaceTemp ?? null,
+              tideHeight: null,
+              tideState: null,
+            };
+          })
+        );
       } catch (err) {
         if ((err as Error).name === 'AbortError') return;
         setError((err as Error).message || 'Error al cargar la previsión');
@@ -66,10 +68,49 @@ export function useSpotForecast(spot: Spot | undefined): UseSpotForecastResult {
       }
     }
 
-    loadData(spot);
-
+    void loadForecast(spot);
     return () => controller.abort();
   }, [spot?.id, spot?.lat, spot?.lon]);
 
-  return { forecast, tides, loading, error };
+  useEffect(() => {
+    if (!spot || !selectedDateKey) {
+      setTides(null);
+      setTidesLoading(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    const { signal } = controller;
+    setTides(null);
+    setTidesLoading(true);
+
+    void fetchTides(spot.lat, spot.lon, selectedDateKey, signal)
+      .then((data) => {
+        if (!signal.aborted) setTides(data);
+      })
+      .catch((err: unknown) => {
+        if ((err as Error).name !== 'AbortError' && !signal.aborted) {
+          setError((err as Error).message || 'Error al cargar las mareas');
+        }
+      })
+      .finally(() => {
+        if (!signal.aborted) setTidesLoading(false);
+      });
+
+    return () => controller.abort();
+  }, [spot?.id, spot?.lat, spot?.lon, selectedDateKey]);
+
+  const forecast = useMemo(() => {
+    const tideByTime = new Map(tides?.hourly.map((hour) => [hour.time.slice(0, 13), hour]) ?? []);
+    return forecastBase.map((hour) => {
+      const tide = tideByTime.get(hour.time.slice(0, 13));
+      return {
+        ...hour,
+        tideHeight: tide?.height ?? null,
+        tideState: tide?.state ?? null,
+      };
+    });
+  }, [forecastBase, tides]);
+
+  return { forecast, tides, loading, tidesLoading, error };
 }

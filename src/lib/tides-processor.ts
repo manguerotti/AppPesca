@@ -84,103 +84,99 @@ export function calculateCoefficient(amplitude: number): number {
   return Math.max(20, Math.min(120, Math.round(coef)));
 }
 
+const METEOGALICIA_TIDES_ENDPOINT =
+  'https://servizos.meteogalicia.gal/mgrss/predicion/mareas/jsonMareas.action';
+
+export function buildMeteoGaliciaTidesUrl(dateKey: string): string {
+  const [year, month, day] = dateKey.split('-');
+  const params = new URLSearchParams({ data: `${day}/${month}/${year}` });
+  return `${METEOGALICIA_TIDES_ENDPOINT}?${params.toString()}`;
+}
+
 export function parseTideTime(dateStr: string, timeStr: string): string {
-  const [hh, mm] = timeStr.split(':').map(Number);
-  const d = new Date(dateStr);
-  d.setHours(hh, mm, 0, 0);
-  return d.toISOString().slice(0, 16); // YYYY-MM-DDTHH:MM
+  return `${dateStr.slice(0, 10)}T${timeStr.slice(0, 5)}`;
+}
+
+function wallClockToMs(time: string): number {
+  const [datePart, timePart] = time.split('T');
+  const [year, month, day] = datePart.split('-').map(Number);
+  const [hour, minute] = timePart.split(':').map(Number);
+  return Date.UTC(year, month - 1, day, hour, minute);
 }
 
 /**
  * Procesa la respuesta cruda de MeteoGalicia y devuelve TideData
- * para el puerto más cercano a las coordenadas dadas.
+ * para el puerto más cercano y la fecha solicitada.
  */
 export function processTideData(
   raw: MeteoGaliciaResponse,
   lat: number,
-  lon: number
+  lon: number,
+  dateKey = new Date().toISOString().slice(0, 10)
 ): TideData {
-  const ports = raw.mareas;
-  const port = findClosestPort(ports, lat, lon);
+  const port = findClosestPort(raw.mareas, lat, lon);
   if (!port) {
     throw new Error('No se encontró puerto cercano');
   }
 
-  // Eventos de pleamar/bajamar
-  const events: TideEvent[] = port.listaMareas.map((m) => {
-    const type: 'high' | 'low' = m.idTipoMarea === 1 ? 'high' : 'low';
-    return {
-      time: parseTideTime(m.data, m.hora),
-      type,
-      height: m.altura,
-    };
-  });
+  const allEvents: TideEvent[] = port.listaMareas.map((m) => ({
+    time: parseTideTime(m.data, m.hora),
+    type: m.idTipoMarea === 1 ? 'high' : 'low',
+    height: m.altura,
+  }));
+  const events = allEvents.filter((event) => event.time.slice(0, 10) === dateKey);
 
-  // Coeficiente a partir de la amplitud del día
-  const highs = events.filter((e) => e.type === 'high').map((e) => e.height);
-  const lows = events.filter((e) => e.type === 'low').map((e) => e.height);
-  const maxHigh = Math.max(...highs);
-  const minLow = Math.min(...lows);
-  const amplitude = maxHigh - minLow;
-  const coefficient = calculateCoefficient(amplitude);
+  if (events.length === 0) {
+    return { stationName: port.nomePorto, events: [], hourly: [], isFallback: false };
+  }
 
-  events.forEach((e) => {
-    (e as { coefficient?: number }).coefficient = coefficient;
-  });
-
-  // Serie horaria interpolada (48h desde hoy a las 00:00)
-  const now = new Date();
-  const startOfDay = new Date(now);
-  startOfDay.setHours(0, 0, 0, 0);
-
-  const sortedEvents = [...events].sort((a, b) => a.time.localeCompare(b.time));
-
+  const highs = events.filter((event) => event.type === 'high').map((event) => event.height);
+  const lows = events.filter((event) => event.type === 'low').map((event) => event.height);
+  const coefficient =
+    highs.length > 0 && lows.length > 0
+      ? calculateCoefficient(Math.max(...highs) - Math.min(...lows))
+      : undefined;
+  const selectedEvents = events.map((event) => ({ ...event, coefficient }));
+  const sortedEvents = [...allEvents].sort((a, b) => a.time.localeCompare(b.time));
+  const startMs = wallClockToMs(`${dateKey}T00:00`);
   const hourly: TideSeriesPoint[] = [];
-  for (let h = 0; h < 48; h++) {
-    const tMs = startOfDay.getTime() + h * 3600 * 1000;
-    const tIso = new Date(tMs).toISOString().slice(0, 16);
 
-    let prevEvent: { time: string; height: number } | null = null;
-    let nextEvent: { time: string; height: number } | null = null;
+  for (let hour = 0; hour < 24; hour++) {
+    const timeMs = startMs + hour * 3600 * 1000;
+    const time = new Date(timeMs).toISOString().slice(0, 16);
+    let prevEvent: TideEvent | null = null;
+    let nextEvent: TideEvent | null = null;
 
-    for (const e of sortedEvents) {
-      const eMs = new Date(e.time).getTime();
-      if (eMs <= tMs) prevEvent = { time: e.time, height: e.height };
-      else if (!nextEvent) nextEvent = { time: e.time, height: e.height };
+    for (const event of sortedEvents) {
+      if (wallClockToMs(event.time) <= timeMs) prevEvent = event;
+      else if (!nextEvent) nextEvent = event;
     }
 
     let height: number;
     let state: TideSeriesPoint['state'];
-
     if (prevEvent && nextEvent) {
-      const prevMs = new Date(prevEvent.time).getTime();
-      const nextMs = new Date(nextEvent.time).getTime();
-      const ratio = (tMs - prevMs) / (nextMs - prevMs);
+      const prevMs = wallClockToMs(prevEvent.time);
+      const nextMs = wallClockToMs(nextEvent.time);
+      const ratio = (timeMs - prevMs) / (nextMs - prevMs);
       height = prevEvent.height + (nextEvent.height - prevEvent.height) * ratio;
       state = nextEvent.height > prevEvent.height ? 'rising' : 'falling';
     } else if (prevEvent) {
       height = prevEvent.height;
       state = 'slack';
+    } else if (nextEvent) {
+      height = nextEvent.height;
+      state = 'slack';
     } else {
-      height = sortedEvents[0]?.height ?? 2.1;
+      height = 2.1;
       state = 'slack';
     }
 
-    hourly.push({
-      time: tIso,
-      height: Number(height.toFixed(2)),
-      state,
-    });
+    hourly.push({ time, height: Number(height.toFixed(2)), state });
   }
 
   return {
     stationName: port.nomePorto,
-    events: events.map((e) => ({
-      time: e.time,
-      type: e.type,
-      height: e.height,
-      coefficient: (e as { coefficient?: number }).coefficient,
-    })),
+    events: selectedEvents,
     hourly,
     isFallback: false,
   };
