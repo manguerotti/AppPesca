@@ -8,7 +8,7 @@ import {
   buildMeteoGaliciaTidesUrl,
   processTideData,
   type MeteoGaliciaResponse,
-} from '../src/lib/tides-processor';
+} from '../src/lib/tides-processor.js';
 
 type QueryValue = string | string[] | undefined;
 
@@ -16,7 +16,7 @@ function firstQueryValue(value: QueryValue): string | undefined {
   return Array.isArray(value) ? value[0] : value;
 }
 
-module.exports = async function handler(
+export default async function handler(
   req: {
     method?: string;
     query: Record<string, QueryValue>;
