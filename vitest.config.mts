@@ -18,6 +18,12 @@ export default defineConfig({
         'src/types/**',
         'src/vite-env.d.ts',
       ],
+      thresholds: {
+        lines: 60,
+        statements: 62,
+        branches: 56,
+        functions: 57,
+      },
     },
   },
 });
