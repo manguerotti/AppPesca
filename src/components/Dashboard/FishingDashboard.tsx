@@ -6,6 +6,7 @@ interface FishingDashboardProps {
   spot: Spot;
   current: ForecastHour;
   score: FishingScore;
+  scoreLoading?: boolean;
 }
 
 const WIND_LABEL: Record<FishingScore['windRelation'], string> = {
@@ -14,7 +15,12 @@ const WIND_LABEL: Record<FishingScore['windRelation'], string> = {
   offshore: 'De espalda (offshore)',
 };
 
-export function FishingDashboard({ spot, current, score }: FishingDashboardProps) {
+export function FishingDashboard({
+  spot,
+  current,
+  score,
+  scoreLoading = false,
+}: FishingDashboardProps) {
   return (
     <section className="space-y-4">
       <header>
@@ -24,7 +30,7 @@ export function FishingDashboard({ spot, current, score }: FishingDashboardProps
         </p>
       </header>
 
-      <ScoreGauge score={score} />
+      <ScoreGauge score={score} loading={scoreLoading} />
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         {/* Viento */}

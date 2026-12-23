@@ -2,11 +2,11 @@ import { defineConfig, type PluginOption } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
-import { processTideData } from './src/lib/tides-processor';
-import type { MeteoGaliciaResponse } from './src/lib/tides-processor';
-
-const METEOGALICIA_URL =
-  'https://abertos.xunta.gal/catalogo/medio-abiente/-/dataset/0108/predicion-mareas/001/descarga-directa-ficheiro.json';
+import {
+  buildMeteoGaliciaTidesUrl,
+  processTideData,
+  type MeteoGaliciaResponse,
+} from './src/lib/tides-processor';
 
 /**
  * Proxy de mareas como middleware de Vite.
@@ -35,7 +35,7 @@ const tidesProxyPlugin = (): PluginOption => ({
       }
 
       try {
-        const response = await fetch(METEOGALICIA_URL, {
+        const response = await fetch(buildMeteoGaliciaTidesUrl(date), {
           headers: { Accept: 'application/json' },
         });
 
@@ -47,7 +47,7 @@ const tidesProxyPlugin = (): PluginOption => ({
         }
 
         const data: MeteoGaliciaResponse = await response.json();
-        const result = processTideData(data, parseFloat(lat), parseFloat(lon));
+        const result = processTideData(data, parseFloat(lat), parseFloat(lon), date);
 
         res.statusCode = 200;
         res.setHeader('Content-Type', 'application/json');

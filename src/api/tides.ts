@@ -41,27 +41,26 @@ import type { MeteoGaliciaResponse } from '../lib/tides-processor';
 export async function fetchTides(
   lat: number,
   lon: number,
-  date: Date = new Date(),
+  dateKey: string = new Date().toISOString().slice(0, 10),
   signal?: AbortSignal
 ): Promise<TideData> {
   const proxyUrl = import.meta.env.VITE_TIDES_API_URL;
 
   if (proxyUrl) {
     try {
-      // MeteoGalicia espera fecha en formato YYYY-MM-DD, no ISO con hora
-      const dateStr = date.toISOString().slice(0, 10);
-      const res = await fetch(`${proxyUrl}?lat=${lat}&lon=${lon}&date=${dateStr}`, {
-        signal,
+      const params = new URLSearchParams({
+        lat: lat.toString(),
+        lon: lon.toString(),
+        date: dateKey,
       });
+      const res = await fetch(`${proxyUrl}?${params.toString()}`, { signal });
       if (res.ok) {
         const json = await res.json();
-        // Si el proxy ya devolvió TideData procesado (tiene stationName e isFallback),
-        // lo usamos directamente. Si es MeteoGaliciaResponse crudo, lo procesamos.
         if ((json as TideData).stationName && (json as TideData).isFallback !== undefined) {
           return json as TideData;
         }
         const remote = json as MeteoGaliciaResponse;
-        return processTideData(remote, lat, lon);
+        return processTideData(remote, lat, lon, dateKey);
       }
       console.warn(
         `MeteoGalicia proxy returned ${res.status} ${res.statusText}, usando fallback local`
@@ -77,16 +76,16 @@ export async function fetchTides(
     );
   }
 
-  return generateFallbackTides(date);
+  return generateFallbackTides(dateKey);
 }
 
 /**
  * Fallback astronómico simplificado (solo como último recurso si el proxy falla).
  * Periodo lunar aproximado: 12.42 horas (44712 segundos).
  */
-function generateFallbackTides(startDate: Date): TideData {
-  const start = new Date(startDate);
-  start.setHours(0, 0, 0, 0);
+function generateFallbackTides(dateKey: string): TideData {
+  const [year, month, day] = dateKey.split('-').map(Number);
+  const startMs = Date.UTC(year, month - 1, day);
 
   const LUNAR_CYCLE_MS = 12.42 * 60 * 60 * 1000;
   const MEAN_LEVEL = 2.1; // metros (típico Atlántico / Rías Baixas)
@@ -99,7 +98,7 @@ function generateFallbackTides(startDate: Date): TideData {
   // Serie horaria para 48h
   const hourly: TideSeriesPoint[] = [];
   for (let h = 0; h < 48; h++) {
-    const tMs = start.getTime() + h * 3600 * 1000;
+    const tMs = startMs + h * 3600 * 1000;
     const prev = heightAt(tMs - 15 * 60 * 1000);
     const curr = heightAt(tMs);
     const next = heightAt(tMs + 15 * 60 * 1000);
@@ -118,10 +117,10 @@ function generateFallbackTides(startDate: Date): TideData {
   // Detectar pleamares y bajamares (extremos locales) en esas 48h
   const events: TideEvent[] = [];
   const stepMs = 10 * 60 * 1000;
-  let prevH = heightAt(start.getTime() - stepMs);
-  let currH = heightAt(start.getTime());
+  let prevH = heightAt(startMs - stepMs);
+  let currH = heightAt(startMs);
 
-  for (let t = start.getTime() + stepMs; t < start.getTime() + 48 * 3600 * 1000; t += stepMs) {
+  for (let t = startMs + stepMs; t < startMs + 48 * 3600 * 1000; t += stepMs) {
     const nextH = heightAt(t);
     if (currH > prevH && currH >= nextH) {
       events.push({
