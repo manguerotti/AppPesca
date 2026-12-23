@@ -6,7 +6,7 @@ import {
   buildMeteoGaliciaTidesUrl,
   processTideData,
   type MeteoGaliciaResponse,
-} from './src/lib/tides-processor';
+} from './src/lib/tides-processor.js';
 
 /**
  * Proxy de mareas como middleware de Vite.
