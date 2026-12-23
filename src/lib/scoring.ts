@@ -99,7 +99,7 @@ export function calculateFishingScore(
   const maxSafe = spot.maxSafeWaveHeight ?? (spot.type === 'rock' ? 1.5 : 2.5);
   if ((spot.type === 'rock' || spot.type === 'mixed') && h >= maxSafe) {
     safetyWarning = `¡Precaución! Oleaje de ${h.toFixed(1)}m en ${spot.type === 'rock' ? 'roca' : 'zona mixta'}.`;
-  } else if (spot.type === 'rock' && current.tideState === 'rising' && h >= maxSafe * 0.8) {
+  } else if (spot.type === 'rock' && current.tideState === 'rising' && h + 1e-9 >= maxSafe * 0.8) {
     safetyWarning = `Ojo con la pleamar: marea subiendo con ${h.toFixed(1)}m de ola.`;
   }
 
