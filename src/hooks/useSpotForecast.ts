@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { fetchWeatherForecast } from '../api/openMeteo';
 import { fetchMarineForecast } from '../api/marine';
-import { fetchTides, type TideData } from '../api/tides';
+import { fetchTidesRange, type TideData } from '../api/tides';
+import { getLocalDateKey } from '../lib/forecast-selection';
 import type { ForecastHour, Spot } from '../types/fishing';
 
 interface UseSpotForecastResult {
@@ -12,12 +13,13 @@ interface UseSpotForecastResult {
   error: string | null;
 }
 
-export function useSpotForecast(
-  spot: Spot | undefined,
-  selectedDateKey: string
-): UseSpotForecastResult {
+export function useSpotForecast(spot: Spot | undefined): UseSpotForecastResult {
   const [forecastBase, setForecastBase] = useState<ForecastHour[]>([]);
-  const [tides, setTides] = useState<TideData | null>(null);
+  const [tideResult, setTideResult] = useState<{ spotId: string; data: TideData | null }>({
+    spotId: '',
+    data: null,
+  });
+  const tides = spot?.id === tideResult.spotId ? tideResult.data : null;
   const [loading, setLoading] = useState(false);
   const [tidesLoading, setTidesLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -73,20 +75,21 @@ export function useSpotForecast(
   }, [spot?.id, spot?.lat, spot?.lon]);
 
   useEffect(() => {
-    if (!spot || !selectedDateKey) {
-      setTides(null);
+    if (!spot) {
+      setTideResult({ spotId: '', data: null });
       setTidesLoading(false);
       return;
     }
 
     const controller = new AbortController();
     const { signal } = controller;
-    setTides(null);
+    const startDateKey = getLocalDateKey(new Date());
+    setTideResult({ spotId: spot.id, data: null });
     setTidesLoading(true);
 
-    void fetchTides(spot.lat, spot.lon, selectedDateKey, signal)
+    void fetchTidesRange(spot.lat, spot.lon, startDateKey, signal)
       .then((data) => {
-        if (!signal.aborted) setTides(data);
+        if (!signal.aborted) setTideResult({ spotId: spot.id, data });
       })
       .catch((err: unknown) => {
         if ((err as Error).name !== 'AbortError' && !signal.aborted) {
@@ -98,7 +101,7 @@ export function useSpotForecast(
       });
 
     return () => controller.abort();
-  }, [spot?.id, spot?.lat, spot?.lon, selectedDateKey]);
+  }, [spot?.id, spot?.lat, spot?.lon]);
 
   const forecast = useMemo(() => {
     const tideByTime = new Map(tides?.hourly.map((hour) => [hour.time.slice(0, 13), hour]) ?? []);

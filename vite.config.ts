@@ -3,8 +3,10 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import {
+  buildMeteoGaliciaTidesRangeUrl,
   buildMeteoGaliciaTidesUrl,
   processTideData,
+  processTideDataRange,
   type MeteoGaliciaResponse,
 } from './src/lib/tides-processor.js';
 
@@ -18,13 +20,14 @@ import {
  * a servizos.meteogalicia.gal, que el proxy genérico de Vite pasa al
  * navegador y provoca un error de CORS.
  */
-const tidesProxyPlugin = (): PluginOption => ({
+export const tidesProxyPlugin = (): PluginOption => ({
   name: 'tides-proxy',
   configureServer(server) {
     server.middlewares.use('/api/tides', async (req, res, next) => {
       const url = new URL(req.url || '', `http://localhost${req.url || ''}`);
       const lat = url.searchParams.get('lat');
       const lon = url.searchParams.get('lon');
+      const startDate = url.searchParams.get('startDate');
       const date = url.searchParams.get('date') || new Date().toISOString().slice(0, 10);
 
       if (!lat || !lon) {
@@ -34,20 +37,48 @@ const tidesProxyPlugin = (): PluginOption => ({
         return;
       }
 
-      try {
-        const response = await fetch(buildMeteoGaliciaTidesUrl(date), {
-          headers: { Accept: 'application/json' },
-        });
-
-        if (!response.ok) {
-          res.statusCode = response.status;
+      if (startDate) {
+        const days = Number(url.searchParams.get('days') || '3');
+        const startMs = Date.parse(`${startDate}T00:00:00Z`);
+        if (
+          !/^\d{4}-\d{2}-\d{2}$/.test(startDate) ||
+          !Number.isFinite(startMs) ||
+          new Date(startMs).toISOString().slice(0, 10) !== startDate ||
+          days !== 3
+        ) {
+          res.statusCode = 400;
           res.setHeader('Content-Type', 'application/json');
-          res.end(JSON.stringify({ error: `MeteoGalicia error: ${response.status}` }));
+          res.end(JSON.stringify({ error: 'startDate válido y days=3 son requeridos' }));
           return;
         }
+      }
 
-        const data: MeteoGaliciaResponse = await response.json();
-        const result = processTideData(data, parseFloat(lat), parseFloat(lon), date);
+      try {
+        let result: ReturnType<typeof processTideData>;
+        if (startDate) {
+          const endDate = new Date(Date.parse(`${startDate}T00:00:00Z`));
+          endDate.setUTCDate(endDate.getUTCDate() + 2);
+          const response = await fetch(
+            buildMeteoGaliciaTidesRangeUrl(startDate, endDate.toISOString().slice(0, 10)),
+            { headers: { Accept: 'application/json' } }
+          );
+          if (!response.ok) throw new Error(`MeteoGalicia error: ${response.status}`);
+          const data: MeteoGaliciaResponse = await response.json();
+          result = processTideDataRange([data], parseFloat(lat), parseFloat(lon), startDate);
+        } else {
+          const response = await fetch(buildMeteoGaliciaTidesUrl(date), {
+            headers: { Accept: 'application/json' },
+          });
+          if (!response.ok) {
+            res.statusCode = response.status;
+            res.setHeader('Content-Type', 'application/json');
+            res.end(JSON.stringify({ error: `MeteoGalicia error: ${response.status}` }));
+            return;
+          }
+
+          const data: MeteoGaliciaResponse = await response.json();
+          result = processTideData(data, parseFloat(lat), parseFloat(lon), date);
+        }
 
         res.statusCode = 200;
         res.setHeader('Content-Type', 'application/json');
