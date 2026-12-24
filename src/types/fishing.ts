@@ -50,6 +50,7 @@ export interface CatchLog {
   lengthCm?: number;
   baitOrLure: string;
   photoUrl?: string;
+  caughtAt: string; // YYYY-MM-DD
   createdAt: string; // ISO
   conditions: {
     tideState: TideSeriesPoint['state'] | null;
