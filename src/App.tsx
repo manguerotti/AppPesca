@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Loader2, MapPin } from 'lucide-react';
 import { useSpotForecast } from './hooks/useSpotForecast';
 import { calculateFishingScore } from './lib/scoring';
+import { getCurrentTideTimeKey } from './lib/tide-chart';
 import { supabase, getCurrentUserId } from './lib/supabase';
 import { FishingDashboard } from './components/Dashboard/FishingDashboard';
 import { TideChart } from './components/Dashboard/TideChart';
@@ -334,7 +335,8 @@ export default function App() {
     loading: forecastLoading,
     tidesLoading,
     error,
-  } = useSpotForecast(activeSpot, selectedDayKey);
+  } = useSpotForecast(activeSpot);
+  const tideChartCurrentTime = getCurrentTideTimeKey(new Date());
   const forecastDays = useMemo(() => getForecastDayKeys(forecast), [forecast]);
   const selectedDayHours = useMemo(
     () => getForecastHoursForDay(forecast, selectedDayKey),
@@ -512,7 +514,11 @@ export default function App() {
                     Cargando mareas...
                   </div>
                 ) : tides ? (
-                  <TideChart tides={tides} currentTimeIso={currentHour.time} />
+                  <TideChart
+                    key={activeSpot.id}
+                    tides={tides}
+                    currentTimeIso={tideChartCurrentTime}
+                  />
                 ) : null}
                 <HourlyStrip
                   hours={visibleForecastHours}
