@@ -31,6 +31,7 @@ create table catches (
   length_cm float8,
   bait_or_lure text not null,
   photo_url text,
+  caught_at timestamp with time zone,
   created_at timestamp with time zone default timezone('utc'::text, now()) not null,
   conditions jsonb not null default '{}'::jsonb,
   user_id uuid references auth.users not null
@@ -85,6 +86,10 @@ create index spots_user_id_idx on spots(user_id);
 create index catches_user_id_idx on catches(user_id);
 create index catches_spot_id_idx on catches(spot_id);
 create index catches_created_at_idx on catches(created_at desc);
+create index catches_caught_at_idx on catches(caught_at desc);
+
+-- Migración para proyectos que ya tienen la tabla creada:
+-- alter table catches add column if not exists caught_at timestamp with time zone;
 
 -- ============================================================================
 -- Storage: bucket para fotos de capturas
@@ -92,6 +97,23 @@ create index catches_created_at_idx on catches(created_at desc);
 -- Ejecutar en el panel de Supabase: Storage -> New bucket
 -- Nombre del bucket: catch-photos
 -- Acceso público: No (solo usuarios autenticados)
+-- insert into storage.buckets (id, name, public) values ('catch-photos', 'catch-photos', false)
+-- on conflict (id) do update set public = false;
+--
+-- Las rutas deben comenzar por el UUID del usuario: <user_id>/<catch_id>.<ext>
+-- create policy "Users can view their own catch photos"
+--   on storage.objects for select to authenticated
+--   using (bucket_id = 'catch-photos' and (storage.foldername(name))[1] = auth.uid()::text);
+-- create policy "Users can upload their own catch photos"
+--   on storage.objects for insert to authenticated
+--   with check (bucket_id = 'catch-photos' and (storage.foldername(name))[1] = auth.uid()::text);
+-- create policy "Users can update their own catch photos"
+--   on storage.objects for update to authenticated
+--   using (bucket_id = 'catch-photos' and (storage.foldername(name))[1] = auth.uid()::text)
+--   with check (bucket_id = 'catch-photos' and (storage.foldername(name))[1] = auth.uid()::text);
+-- create policy "Users can delete their own catch photos"
+--   on storage.objects for delete to authenticated
+--   using (bucket_id = 'catch-photos' and (storage.foldername(name))[1] = auth.uid()::text);
 
 -- ============================================================================
 -- Notas para el desarrollador
