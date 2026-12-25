@@ -3,12 +3,17 @@ import type { TideEvent, TideSeriesPoint } from '../api/tides';
 export const TIDE_CHART_POINT_WIDTH = 48;
 
 export function getTideChartTicks(hourly: readonly TideSeriesPoint[]): string[] {
-  return hourly.filter((_, index) => index % 6 === 0).map(({ time }) => time);
+  return hourly.map(({ time }) => time);
 }
 
 export function formatTideAxisTick(time: string): string {
-  if (time.slice(11, 16) === '00:00') return `${time.slice(8, 10)}/${time.slice(5, 7)}`;
-  return time.slice(11, 13);
+  return time.slice(11, 16);
+}
+
+export function formatTideAxisDay(time: string): string | undefined {
+  return time.slice(11, 16) === '00:00'
+    ? `${time.slice(8, 10)}/${time.slice(5, 7)}`
+    : undefined;
 }
 
 export function formatTideTooltipLabel(time: string): string {
