@@ -11,6 +11,7 @@ import {
 import { ArrowDown, ArrowUp } from 'lucide-react';
 import type { TideData } from '../../api/tides';
 import {
+  formatTideAxisDay,
   formatTideAxisTick,
   formatTideTooltipLabel,
   getCurrentMarkerTime,
@@ -27,6 +28,32 @@ interface TideChartProps {
 
 function formatHour(iso: string) {
   return iso.slice(11, 16);
+}
+
+interface TideAxisTickProps {
+  x?: number;
+  y?: number;
+  payload?: { value?: string };
+}
+
+function TideAxisTick({ x = 0, y = 0, payload }: TideAxisTickProps) {
+  const time = String(payload?.value ?? '');
+  const day = formatTideAxisDay(time);
+
+  return (
+    <g transform={`translate(${x},${y})`}>
+      <text textAnchor="middle" fill="#94a3b8" fontSize={10}>
+        {day && (
+          <tspan x="0" dy="0" fill="#cbd5e1" fontWeight={600}>
+            {day}
+          </tspan>
+        )}
+        <tspan x="0" dy={day ? 12 : 0}>
+          {formatTideAxisTick(time)}
+        </tspan>
+      </text>
+    </g>
+  );
 }
 
 export function TideChart({ tides, currentTimeIso }: TideChartProps) {
@@ -107,11 +134,11 @@ export function TideChart({ tides, currentTimeIso }: TideChartProps) {
               <XAxis
                 dataKey="time"
                 ticks={ticks}
-                tickFormatter={formatTideAxisTick}
                 interval={0}
-                tick={{ fill: '#94a3b8', fontSize: 10 }}
+                tick={<TideAxisTick />}
+                height={36}
                 axisLine={false}
-                tickLine={false}
+                tickLine={{ stroke: '#475569' }}
               />
               <YAxis
                 tick={{ fill: '#94a3b8', fontSize: 10 }}
