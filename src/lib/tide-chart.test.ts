@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { TideEvent, TideSeriesPoint } from '../api/tides';
 import {
+  formatTideAxisDay,
   formatTideAxisTick,
   formatTideTooltipLabel,
   getCurrentMarkerTime,
@@ -16,25 +17,22 @@ const hourly: TideSeriesPoint[] = Array.from({ length: 72 }, (_, index) => {
 });
 
 describe('tide chart helpers', () => {
-  it('creates sparse ticks while preserving each midnight as a day label', () => {
+  it('creates a tick for every hour of the three days', () => {
     const ticks = getTideChartTicks(hourly);
 
-    expect(ticks).toEqual([
-      '2026-04-11T00:00',
-      '2026-04-11T06:00',
-      '2026-04-11T12:00',
-      '2026-04-11T18:00',
-      '2026-04-12T00:00',
-      '2026-04-12T06:00',
-      '2026-04-12T12:00',
-      '2026-04-12T18:00',
-      '2026-04-13T00:00',
-      '2026-04-13T06:00',
-      '2026-04-13T12:00',
-      '2026-04-13T18:00',
-    ]);
-    expect(formatTideAxisTick('2026-04-12T00:00')).toBe('12/04');
-    expect(formatTideAxisTick('2026-04-12T06:00')).toBe('06');
+    expect(ticks).toHaveLength(72);
+    expect(ticks[0]).toBe('2026-04-11T00:00');
+    expect(ticks[1]).toBe('2026-04-11T01:00');
+    expect(ticks[23]).toBe('2026-04-11T23:00');
+    expect(ticks[24]).toBe('2026-04-12T00:00');
+    expect(ticks[71]).toBe('2026-04-13T23:00');
+    expect(ticks.map(formatTideAxisTick)).toEqual(
+      Array.from({ length: 3 }, () =>
+        Array.from({ length: 24 }, (_, hour) => `${String(hour).padStart(2, '0')}:00`)
+      ).flat()
+    );
+    expect(formatTideAxisDay('2026-04-12T00:00')).toBe('12/04');
+    expect(formatTideAxisDay('2026-04-12T01:00')).toBeUndefined();
     expect(formatTideTooltipLabel('2026-04-12T06:00')).toBe('12/04/2026 · 06:00');
   });
 
