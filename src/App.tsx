@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Loader2, MapPin } from 'lucide-react';
+import { Loader2, MapPin, Plus } from 'lucide-react';
 import { useSpotForecast } from './hooks/useSpotForecast';
 import { calculateFishingScore } from './lib/scoring';
 import { getCurrentTideTimeKey } from './lib/tide-chart';
-import { supabase, getCurrentUserId } from './lib/supabase';
+import { supabase } from './lib/supabase';
 import { FishingDashboard } from './components/Dashboard/FishingDashboard';
 import { TideChart } from './components/Dashboard/TideChart';
 import { HourlyStrip } from './components/Dashboard/HourlyStrip';
@@ -16,6 +16,7 @@ import { AuthModal } from './components/Auth/AuthModal';
 import { BottomNav, type AppTab } from './components/Layout/BottomNav';
 import type { CatchLog, Spot, SpotType } from './types/fishing';
 import { isUuid } from './lib/catch-validation';
+import { getNextSelectedSpotId, getSpotCatchCount, getSpotDeletionBlockMessage } from './lib/spot-deletion';
 import {
   getForecastDayKeys,
   getForecastHoursForDay,
@@ -157,6 +158,11 @@ async function ensureDefaultSpots(uid: string): Promise<Spot[]> {
   return data?.map(spotRowToSpot) ?? rows.map(({ spot }) => spot);
 }
 
+async function markSpotsInitialized(): Promise<void> {
+  const { error } = await supabase.auth.updateUser({ data: { spots_initialized: true } });
+  if (error) throw error;
+}
+
 function catchLogToSupabase(entry: CatchLog, userId: string): Omit<CatchRow, 'created_at'> {
   return {
     id: entry.id,
@@ -196,7 +202,9 @@ export default function App() {
     let mounted = true;
 
     async function loadData() {
-      const uid = await getCurrentUserId();
+      const { data: userData } = await supabase.auth.getUser();
+      const uid = userData.user?.id ?? null;
+      const spotsInitialized = userData.user?.user_metadata?.spots_initialized === true;
       if (!mounted) return;
 
       setUserId(uid ?? '');
@@ -220,12 +228,21 @@ export default function App() {
         console.error('Error cargando spots:', spotsError);
         setSpots(DEFAULT_SPOTS);
       } else if (spotsData && spotsData.length > 0) {
-        setSpots(spotsData.map(spotRowToSpot));
+        const loadedSpots = spotsData.map(spotRowToSpot);
+        setSpots(loadedSpots);
+        setSelectedSpotId((current) => loadedSpots.some((spot) => spot.id === current)
+          ? current
+          : loadedSpots[0]?.id ?? '');
+        if (!spotsInitialized) void markSpotsInitialized().catch((error) => console.error('Error marcando spots inicializados:', error));
+      } else if (spotsInitialized) {
+        setSpots([]);
+        setSelectedSpotId('');
       } else {
         const initializedSpots = await ensureDefaultSpots(uid);
         if (!mounted) return;
         setSpots(initializedSpots);
         if (initializedSpots[0]?.id) setSelectedSpotId(initializedSpots[0].id);
+        void markSpotsInitialized().catch((error) => console.error('Error marcando spots inicializados:', error));
       }
 
       // Cargar catches
@@ -257,6 +274,7 @@ export default function App() {
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
       const uid = session?.user.id ?? '';
+      const spotsInitialized = session?.user.user_metadata?.spots_initialized === true;
       setUserId(uid);
       setLoading(false);
 
@@ -285,10 +303,15 @@ export default function App() {
             setSelectedSpotId((current) => loadedSpots.some((spot) => spot.id === current)
               ? current
               : loadedSpots[0]?.id ?? '');
+            if (!spotsInitialized) void markSpotsInitialized().catch((error) => console.error('Error marcando spots inicializados:', error));
+          } else if (spotsInitialized) {
+            setSpots([]);
+            setSelectedSpotId('');
           } else {
             ensureDefaultSpots(uid).then((initializedSpots) => {
               setSpots(initializedSpots);
               if (initializedSpots[0]?.id) setSelectedSpotId(initializedSpots[0].id);
+              void markSpotsInitialized().catch((error) => console.error('Error marcando spots inicializados:', error));
             });
           }
         }
@@ -325,7 +348,12 @@ export default function App() {
             .eq('user_id', userId)
             .order('created_at', { ascending: false })
             .then(({ data }) => {
-              if (data) setSpots(data.map(spotRowToSpot));
+              if (!data) return;
+              const loadedSpots = data.map(spotRowToSpot);
+              setSpots(loadedSpots);
+              setSelectedSpotId((current) => loadedSpots.some((spot) => spot.id === current)
+                ? current
+                : loadedSpots[0]?.id ?? '');
             });
         }
       )
@@ -372,6 +400,11 @@ export default function App() {
   const activeSpot = useMemo(
     () => spots.find((s) => s.id === selectedSpotId) ?? spots[0],
     [spots, selectedSpotId]
+  );
+
+  const spotCatchCounts = useMemo(
+    () => Object.fromEntries(spots.map((spot) => [spot.id, getSpotCatchCount(catches, spot.id)])),
+    [spots, catches],
   );
 
   const {
@@ -438,6 +471,37 @@ export default function App() {
     if (error) {
       console.error('Error guardando spot:', error);
     }
+  };
+
+  const handleDeleteSpot = async (spot: Spot) => {
+    if (!userId) throw new Error('Inicia sesión para borrar un spot.');
+    if (!isUuid(spot.id)) throw new Error('Este spot no tiene un identificador válido. Recarga la aplicación e inténtalo de nuevo.');
+
+    const { count, error: countError } = await supabase
+      .from('catches')
+      .select('id', { count: 'exact', head: true })
+      .eq('spot_id', spot.id)
+      .eq('user_id', userId);
+    if (countError) throw new Error(`No se pudo comprobar si el spot tiene capturas: ${countError.message}`);
+    if ((count ?? 0) > 0) throw new Error(getSpotDeletionBlockMessage(count ?? 0));
+
+    try {
+      await markSpotsInitialized();
+    } catch (error) {
+      throw new Error(`No se pudo preparar el borrado del spot: ${error instanceof Error ? error.message : 'error desconocido'}`);
+    }
+
+    const { data, error } = await supabase
+      .from('spots')
+      .delete()
+      .eq('id', spot.id)
+      .eq('user_id', userId)
+      .select('id');
+    if (error) throw new Error(`No se pudo borrar el spot: ${error.message}`);
+    if (!data || data.length === 0) throw new Error('No se encontró el spot o no tienes permiso para borrarlo.');
+
+    setSelectedSpotId((current) => getNextSelectedSpotId(spots, spot.id, current));
+    setSpots((prev) => prev.filter((item) => item.id !== spot.id));
   };
 
   const handleAddCatch = async (entry: CatchLog, photo?: File) => {
@@ -556,8 +620,11 @@ export default function App() {
             <select
               value={activeSpot?.id ?? ''}
               onChange={(e) => setSelectedSpotId(e.target.value)}
-              className="bg-transparent text-xs font-medium text-white outline-none"
+              disabled={spots.length === 0}
+              aria-label="Spot seleccionado"
+              className="bg-transparent text-xs font-medium text-white outline-none disabled:text-slate-400"
             >
+              {spots.length === 0 && <option value="" className="bg-slate-900 text-white">Sin spots</option>}
               {spots.map((s) => (
                 <option key={s.id} value={s.id} className="bg-slate-900 text-white">
                   {s.name}
@@ -602,6 +669,21 @@ export default function App() {
 
         {!loading && userId && activeTab === 'dashboard' && (
           <>
+            {spots.length === 0 && (
+              <div className="rounded-2xl border border-dashed border-slate-800 p-8 text-center">
+                <MapPin className="mx-auto h-6 w-6 text-sky-400" />
+                <h1 className="mt-3 text-base font-bold text-white">Todavía no tienes spots</h1>
+                <p className="mt-1 text-sm text-slate-400">Crea tu primer spot para ver su previsión de pesca.</p>
+                <button
+                  type="button"
+                  onClick={() => setIsAddSpotOpen(true)}
+                  className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-sky-500 px-3 py-2 text-xs font-semibold text-slate-950 hover:bg-sky-400"
+                >
+                  <Plus className="h-4 w-4" /> Nuevo spot
+                </button>
+              </div>
+            )}
+
             {forecastLoading && (
               <div className="flex items-center justify-center gap-2 rounded-2xl border border-slate-800 bg-slate-900/70 p-8 text-sm text-slate-400">
                 <Loader2 className="h-4 w-4 animate-spin text-sky-400" />
@@ -664,6 +746,8 @@ export default function App() {
               setActiveTab('dashboard');
             }}
             onOpenAddSpot={() => setIsAddSpotOpen(true)}
+            onDeleteSpot={handleDeleteSpot}
+            spotCatchCounts={spotCatchCounts}
             onMapClick={(lat, lon) => {
               setMapClickLatLng({ lat, lon });
               setIsAddSpotOpen(true);
