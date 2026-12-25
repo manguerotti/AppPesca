@@ -69,6 +69,8 @@ describe('AddCatchModal', () => {
       species: 'Lubina',
       weightKg: 1.25,
       baitOrLure: 'Minnow blanco',
+      photoUrl: undefined,
+      caughtAt: '2026-04-11',
       createdAt: expect.stringMatching(/^2026-04-11T10:30:00\.\d{3}Z$/),
       conditions: {
         tideState: 'rising',
@@ -78,7 +80,7 @@ describe('AddCatchModal', () => {
         windDirection: 250,
         pressure: 1015.4,
       },
-    });
+    }, undefined, false);
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
@@ -101,7 +103,9 @@ describe('AddCatchModal', () => {
     await user.click(screen.getByRole('button', { name: 'Guardar captura' }));
 
     expect(onSave).toHaveBeenCalledWith(
-      expect.objectContaining({ author: 'Anónimo', weightKg: undefined, spotId: 'samil' })
+      expect.objectContaining({ author: 'Anónimo', weightKg: undefined, spotId: 'samil' }),
+      undefined,
+      false
     );
   });
 

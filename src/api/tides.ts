@@ -79,11 +79,44 @@ export async function fetchTides(
   return generateFallbackTides(dateKey);
 }
 
+export async function fetchTidesRange(
+  lat: number,
+  lon: number,
+  startDateKey: string = new Date().toISOString().slice(0, 10),
+  signal?: AbortSignal
+): Promise<TideData> {
+  const proxyUrl = import.meta.env.VITE_TIDES_API_URL;
+
+  if (proxyUrl) {
+    try {
+      const params = new URLSearchParams({
+        lat: lat.toString(),
+        lon: lon.toString(),
+        startDate: startDateKey,
+        days: '3',
+      });
+      const response = await fetch(`${proxyUrl}?${params.toString()}`, { signal });
+      if (response.ok) {
+        const data = (await response.json()) as TideData;
+        if (data.stationName && data.isFallback !== undefined) return data;
+      }
+      console.warn('Tide range endpoint failed, using local fallback');
+    } catch (err) {
+      if ((err as Error).name === 'AbortError') throw err;
+      console.warn('Failed to fetch tide range, using local fallback:', err);
+    }
+  } else {
+    console.warn('VITE_TIDES_API_URL is not configured. Using astronomical fallback.');
+  }
+
+  return generateFallbackTides(startDateKey, 72);
+}
+
 /**
  * Fallback astronómico simplificado (solo como último recurso si el proxy falla).
  * Periodo lunar aproximado: 12.42 horas (44712 segundos).
  */
-function generateFallbackTides(dateKey: string): TideData {
+function generateFallbackTides(dateKey: string, hourCount = 48): TideData {
   const [year, month, day] = dateKey.split('-').map(Number);
   const startMs = Date.UTC(year, month - 1, day);
 
@@ -95,9 +128,9 @@ function generateFallbackTides(dateKey: string): TideData {
   const heightAt = (tMs: number) =>
     Number((MEAN_LEVEL + AMPLITUDE * Math.sin((2 * Math.PI * (tMs + PHASE_OFFSET_MS)) / LUNAR_CYCLE_MS)).toFixed(2));
 
-  // Serie horaria para 48h
+  // Serie horaria para el rango solicitado.
   const hourly: TideSeriesPoint[] = [];
-  for (let h = 0; h < 48; h++) {
+  for (let h = 0; h < hourCount; h++) {
     const tMs = startMs + h * 3600 * 1000;
     const prev = heightAt(tMs - 15 * 60 * 1000);
     const curr = heightAt(tMs);
@@ -120,7 +153,7 @@ function generateFallbackTides(dateKey: string): TideData {
   let prevH = heightAt(startMs - stepMs);
   let currH = heightAt(startMs);
 
-  for (let t = startMs + stepMs; t < startMs + 48 * 3600 * 1000; t += stepMs) {
+  for (let t = startMs + stepMs; t < startMs + hourCount * 3600 * 1000; t += stepMs) {
     const nextH = heightAt(t);
     if (currH > prevH && currH >= nextH) {
       events.push({

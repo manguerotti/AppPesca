@@ -5,12 +5,12 @@ import type { Spot } from '../types/fishing';
 const apiMocks = vi.hoisted(() => ({
   fetchWeatherForecast: vi.fn(),
   fetchMarineForecast: vi.fn(),
-  fetchTides: vi.fn(),
+  fetchTidesRange: vi.fn(),
 }));
 
 vi.mock('../api/openMeteo', () => ({ fetchWeatherForecast: apiMocks.fetchWeatherForecast }));
 vi.mock('../api/marine', () => ({ fetchMarineForecast: apiMocks.fetchMarineForecast }));
-vi.mock('../api/tides', () => ({ fetchTides: apiMocks.fetchTides }));
+vi.mock('../api/tides', () => ({ fetchTidesRange: apiMocks.fetchTidesRange }));
 
 import { useSpotForecast } from './useSpotForecast';
 
@@ -61,49 +61,61 @@ describe('useSpotForecast', () => {
     vi.clearAllMocks();
     apiMocks.fetchWeatherForecast.mockResolvedValue(weather);
     apiMocks.fetchMarineForecast.mockResolvedValue(marine);
-    apiMocks.fetchTides.mockImplementation(async (_lat, _lon, dateKey) => ({
+    apiMocks.fetchTidesRange.mockResolvedValue({
       stationName: 'Vigo',
       events: [],
-      hourly: [{
-        time: `${dateKey}T10:00`,
-        height: dateKey === '2026-04-11' ? 1.7 : 2.1,
-        state: 'rising',
-      }],
+      hourly: [
+        { time: '2026-04-11T10:00', height: 1.7, state: 'rising' },
+        { time: '2026-04-12T10:00', height: 2.1, state: 'falling' },
+      ],
       isFallback: false,
-    }));
+    });
   });
 
-  it('loads tides for the chosen day and reloads only tides when that day changes', async () => {
-    const { result, rerender } = renderHook(
-      ({ dateKey }) => useSpotForecast(spot, dateKey),
-      { initialProps: { dateKey: '2026-04-11' } }
-    );
+  it('loads the range once and maps tide heights across forecast days', async () => {
+    const { result } = renderHook(() => useSpotForecast(spot));
 
+    await waitFor(() => expect(apiMocks.fetchTidesRange).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(result.current.tidesLoading).toBe(false));
+
     expect(result.current.forecast.find(({ time }) => time === '2026-04-11T10:00')?.tideHeight).toBe(1.7);
-    expect(result.current.forecast.find(({ time }) => time === '2026-04-12T10:00')?.tideHeight).toBeNull();
-
-    rerender({ dateKey: '2026-04-12' });
-    await waitFor(() => expect(result.current.tides?.hourly[0]?.height).toBe(2.1));
-
+    expect(result.current.forecast.find(({ time }) => time === '2026-04-12T10:00')?.tideHeight).toBe(2.1);
     expect(apiMocks.fetchWeatherForecast).toHaveBeenCalledTimes(1);
     expect(apiMocks.fetchMarineForecast).toHaveBeenCalledTimes(1);
-    expect(apiMocks.fetchTides.mock.calls.map((call) => call[2])).toEqual([
-      '2026-04-11',
-      '2026-04-12',
-    ]);
-    expect(result.current.forecast.find(({ time }) => time === '2026-04-12T10:00')?.tideHeight).toBe(2.1);
   });
 
-  it('does not call the APIs without a spot or selected date and clears previous data', async () => {
+  it('clears tide data and exposes an error when the range request fails', async () => {
+    apiMocks.fetchTidesRange.mockRejectedValue(new Error('range unavailable'));
+    const { result } = renderHook(() => useSpotForecast(spot));
+
+    await waitFor(() => expect(result.current.error).toBe('range unavailable'));
+
+    expect(result.current.tides).toBeNull();
+    expect(result.current.tidesLoading).toBe(false);
+  });
+
+  it('does not expose the previous spot tides after switching spots', async () => {
+    const otherSpot = { ...spot, id: 'bouzas', lat: 42.2266, lon: -8.7582 };
     const { result, rerender } = renderHook(
-      ({ activeSpot, dateKey }: { activeSpot: Spot | undefined; dateKey: string }) =>
-        useSpotForecast(activeSpot, dateKey),
-      { initialProps: { activeSpot: spot, dateKey: '2026-04-11' } as { activeSpot: Spot | undefined; dateKey: string } }
+      ({ activeSpot }) => useSpotForecast(activeSpot),
+      { initialProps: { activeSpot: spot as Spot | undefined } }
+    );
+
+    await waitFor(() => expect(result.current.tides?.stationName).toBe('Vigo'));
+    rerender({ activeSpot: otherSpot });
+
+    expect(result.current.tides).toBeNull();
+    await waitFor(() => expect(apiMocks.fetchTidesRange).toHaveBeenCalledTimes(2));
+  });
+
+  it('does not call the APIs without a spot and clears previous data', async () => {
+    const { result, rerender } = renderHook(
+      ({ activeSpot }: { activeSpot: Spot | undefined }) => useSpotForecast(activeSpot),
+      { initialProps: { activeSpot: spot } as { activeSpot: Spot | undefined } }
     );
     await waitFor(() => expect(result.current.forecast).toHaveLength(2));
 
-    rerender({ activeSpot: undefined, dateKey: '' });
+    rerender({ activeSpot: undefined });
 
     await waitFor(() => expect(result.current.forecast).toEqual([]));
     expect(result.current.tides).toBeNull();
@@ -111,7 +123,7 @@ describe('useSpotForecast', () => {
     expect(result.current.tidesLoading).toBe(false);
     expect(apiMocks.fetchWeatherForecast).toHaveBeenCalledTimes(1);
     expect(apiMocks.fetchMarineForecast).toHaveBeenCalledTimes(1);
-    expect(apiMocks.fetchTides).toHaveBeenCalledTimes(1);
+    expect(apiMocks.fetchTidesRange).toHaveBeenCalledTimes(1);
   });
 
   it('exposes loading states and fills missing marine and tide values with null', async () => {
@@ -124,11 +136,11 @@ describe('useSpotForecast', () => {
     apiMocks.fetchMarineForecast.mockReturnValue(
       new Promise((resolve) => { resolveMarine = resolve; })
     );
-    apiMocks.fetchTides.mockReturnValue(
+    apiMocks.fetchTidesRange.mockReturnValue(
       new Promise((resolve) => { resolveTides = resolve; })
     );
 
-    const { result } = renderHook(() => useSpotForecast(spot, '2026-04-11'));
+    const { result } = renderHook(() => useSpotForecast(spot));
 
     await waitFor(() => expect(result.current.loading).toBe(true));
     expect(result.current.tidesLoading).toBe(true);
@@ -162,14 +174,14 @@ describe('useSpotForecast', () => {
   it('returns an empty forecast without an error when the APIs return no hours', async () => {
     apiMocks.fetchWeatherForecast.mockResolvedValue([]);
     apiMocks.fetchMarineForecast.mockResolvedValue([]);
-    apiMocks.fetchTides.mockResolvedValue({
+    apiMocks.fetchTidesRange.mockResolvedValue({
       stationName: 'Vigo',
       events: [],
       hourly: [],
       isFallback: false,
     });
 
-    const { result } = renderHook(() => useSpotForecast(spot, '2026-04-11'));
+    const { result } = renderHook(() => useSpotForecast(spot));
 
     await waitFor(() => expect(result.current.loading).toBe(false));
     await waitFor(() => expect(result.current.tidesLoading).toBe(false));
@@ -180,7 +192,7 @@ describe('useSpotForecast', () => {
   it('reports forecast errors and stops loading', async () => {
     apiMocks.fetchWeatherForecast.mockRejectedValue(new Error('Open-Meteo Weather error: 503'));
 
-    const { result } = renderHook(() => useSpotForecast(spot, '2026-04-11'));
+    const { result } = renderHook(() => useSpotForecast(spot));
 
     await waitFor(() => expect(result.current.error).toBe('Open-Meteo Weather error: 503'));
     expect(result.current.loading).toBe(false);
@@ -188,9 +200,9 @@ describe('useSpotForecast', () => {
   });
 
   it('reports tide errors while keeping the weather and marine forecast', async () => {
-    apiMocks.fetchTides.mockRejectedValue(new Error('Error al obtener mareas'));
+    apiMocks.fetchTidesRange.mockRejectedValue(new Error('Error al obtener mareas'));
 
-    const { result } = renderHook(() => useSpotForecast(spot, '2026-04-11'));
+    const { result } = renderHook(() => useSpotForecast(spot));
 
     await waitFor(() => expect(result.current.error).toBe('Error al obtener mareas'));
     await waitFor(() => expect(result.current.loading).toBe(false));
@@ -204,9 +216,9 @@ describe('useSpotForecast', () => {
     const abortError = new DOMException('The operation was aborted', 'AbortError');
     apiMocks.fetchWeatherForecast.mockRejectedValue(abortError);
     apiMocks.fetchMarineForecast.mockRejectedValue(abortError);
-    apiMocks.fetchTides.mockRejectedValue(abortError);
+    apiMocks.fetchTidesRange.mockRejectedValue(abortError);
 
-    const { result } = renderHook(() => useSpotForecast(spot, '2026-04-11'));
+    const { result } = renderHook(() => useSpotForecast(spot));
 
     await waitFor(() => expect(result.current.loading).toBe(false));
     await waitFor(() => expect(result.current.tidesLoading).toBe(false));

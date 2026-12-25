@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Loader2, MapPin } from 'lucide-react';
 import { useSpotForecast } from './hooks/useSpotForecast';
 import { calculateFishingScore } from './lib/scoring';
+import { getCurrentTideTimeKey } from './lib/tide-chart';
 import { supabase, getCurrentUserId } from './lib/supabase';
 import { FishingDashboard } from './components/Dashboard/FishingDashboard';
 import { TideChart } from './components/Dashboard/TideChart';
@@ -14,6 +15,7 @@ import { AddCatchModal } from './components/CatchLog/AddCatchModal';
 import { AuthModal } from './components/Auth/AuthModal';
 import { BottomNav, type AppTab } from './components/Layout/BottomNav';
 import type { CatchLog, Spot, SpotType } from './types/fishing';
+import { isUuid } from './lib/catch-validation';
 import {
   getForecastDayKeys,
   getForecastHoursForDay,
@@ -77,6 +79,7 @@ type CatchRow = {
   length_cm: number | null;
   bait_or_lure: string;
   photo_url: string | null;
+  caught_at?: string;
   created_at: string;
   conditions: unknown;
   user_id: string;
@@ -121,9 +124,37 @@ function catchRowToCatchLog(row: CatchRow): CatchLog {
     lengthCm: row.length_cm ?? undefined,
     baitOrLure: row.bait_or_lure,
     photoUrl: row.photo_url ?? undefined,
+    caughtAt: row.caught_at ? row.caught_at.slice(0, 10) : row.created_at.slice(0, 10),
     createdAt: row.created_at,
     conditions: row.conditions as CatchLog['conditions'],
   };
+}
+
+async function ensureDefaultSpots(uid: string): Promise<Spot[]> {
+  const { data: existing } = await supabase
+    .from('spots')
+    .select('*')
+    .eq('user_id', uid)
+    .order('created_at', { ascending: false });
+
+  if (existing && existing.length > 0) return existing.map(spotRowToSpot);
+
+  const rows = DEFAULT_SPOTS.map((spot) => {
+    const withId = { ...spot, id: crypto.randomUUID() };
+    return { spot: withId, row: spotToSupabase(withId, uid) };
+  });
+
+  const { data, error } = await supabase
+    .from('spots')
+    .insert(rows.map(({ row }) => row))
+    .select('*');
+
+  if (error) {
+    console.error('Error creando spots por defecto:', error);
+    return DEFAULT_SPOTS;
+  }
+
+  return data?.map(spotRowToSpot) ?? rows.map(({ spot }) => spot);
 }
 
 function catchLogToSupabase(entry: CatchLog, userId: string): Omit<CatchRow, 'created_at'> {
@@ -136,6 +167,7 @@ function catchLogToSupabase(entry: CatchLog, userId: string): Omit<CatchRow, 'cr
     length_cm: entry.lengthCm ?? null,
     bait_or_lure: entry.baitOrLure,
     photo_url: entry.photoUrl ?? null,
+    caught_at: `${entry.caughtAt}T12:00:00.000Z`,
     conditions: entry.conditions,
     user_id: userId,
   };
@@ -155,6 +187,8 @@ export default function App() {
   const [isAddSpotOpen, setIsAddSpotOpen] = useState(false);
   const [mapClickLatLng, setMapClickLatLng] = useState<{ lat: number; lon: number } | null>(null);
   const [isAddCatchOpen, setIsAddCatchOpen] = useState(false);
+  const [editingCatch, setEditingCatch] = useState<CatchLog | null>(null);
+  const [editingCatchPhotoUrl, setEditingCatchPhotoUrl] = useState<string | undefined>();
   const [isAuthOpen, setIsAuthOpen] = useState(false);
 
   // Cargar datos de Supabase al montar y cuando cambie el usuario
@@ -188,7 +222,10 @@ export default function App() {
       } else if (spotsData && spotsData.length > 0) {
         setSpots(spotsData.map(spotRowToSpot));
       } else {
-        setSpots(DEFAULT_SPOTS);
+        const initializedSpots = await ensureDefaultSpots(uid);
+        if (!mounted) return;
+        setSpots(initializedSpots);
+        if (initializedSpots[0]?.id) setSelectedSpotId(initializedSpots[0].id);
       }
 
       // Cargar catches
@@ -242,9 +279,18 @@ export default function App() {
           .order('created_at', { ascending: false }),
       ]).then(([spotsResult, catchesResult]) => {
         if (spotsResult.data) {
-          setSpots(spotsResult.data.length > 0
-            ? spotsResult.data.map(spotRowToSpot)
-            : DEFAULT_SPOTS);
+          if (spotsResult.data.length > 0) {
+            const loadedSpots = spotsResult.data.map(spotRowToSpot);
+            setSpots(loadedSpots);
+            setSelectedSpotId((current) => loadedSpots.some((spot) => spot.id === current)
+              ? current
+              : loadedSpots[0]?.id ?? '');
+          } else {
+            ensureDefaultSpots(uid).then((initializedSpots) => {
+              setSpots(initializedSpots);
+              if (initializedSpots[0]?.id) setSelectedSpotId(initializedSpots[0].id);
+            });
+          }
         }
         if (catchesResult.data) {
           setCatches(catchesResult.data.map(catchRowToCatchLog));
@@ -334,7 +380,8 @@ export default function App() {
     loading: forecastLoading,
     tidesLoading,
     error,
-  } = useSpotForecast(activeSpot, selectedDayKey);
+  } = useSpotForecast(activeSpot);
+  const tideChartCurrentTime = getCurrentTideTimeKey(new Date());
   const forecastDays = useMemo(() => getForecastDayKeys(forecast), [forecast]);
   const selectedDayHours = useMemo(
     () => getForecastHoursForDay(forecast, selectedDayKey),
@@ -393,17 +440,97 @@ export default function App() {
     }
   };
 
-  const handleAddCatch = async (entry: CatchLog) => {
-    if (!userId) return;
+  const handleAddCatch = async (entry: CatchLog, photo?: File) => {
+    if (!userId) throw new Error('Inicia sesión para registrar una captura.');
+    if (!isUuid(entry.spotId)) {
+      throw new Error('El lugar seleccionado no tiene un identificador válido. Recarga la aplicación e inténtalo de nuevo.');
+    }
 
     const entryWithId = { ...entry, id: crypto.randomUUID(), createdAt: new Date().toISOString() };
-    setCatches((prev) => [entryWithId, ...prev]);
+    let photoPath: string | undefined;
 
-    // Guardar en Supabase
-    const { error } = await supabase.from('catches').insert([catchLogToSupabase(entryWithId, userId)]);
-    if (error) {
-      console.error('Error guardando catch:', error);
+    if (photo) {
+      const extension = photo.name.split('.').pop()?.toLowerCase() || 'jpg';
+      photoPath = `${userId}/${entryWithId.id}.${extension}`;
+      const { error: uploadError } = await supabase.storage
+        .from('catch-photos')
+        .upload(photoPath, photo, { contentType: photo.type, upsert: false });
+      if (uploadError) throw new Error(`No se pudo subir la foto: ${uploadError.message}`);
     }
+
+    const entryToSave = { ...entryWithId, photoUrl: photoPath };
+    const { error } = await supabase.from('catches').insert([catchLogToSupabase(entryToSave, userId)]);
+    if (error) {
+      if (photoPath) await supabase.storage.from('catch-photos').remove([photoPath]);
+      throw new Error(`No se pudo guardar la captura: ${error.message}`);
+    }
+
+    setCatches((prev) => [entryToSave, ...prev]);
+  };
+
+  const handleUpdateCatch = async (entry: CatchLog, photo?: File, removeExistingPhoto = false) => {
+    if (!userId) throw new Error('Inicia sesión para editar una captura.');
+    if (!isUuid(entry.spotId)) throw new Error('El lugar seleccionado no tiene un identificador válido.');
+
+    let nextPhotoUrl = editingCatch?.photoUrl ?? entry.photoUrl;
+
+    if (photo) {
+      const extension = photo.name.split('.').pop()?.toLowerCase() || 'jpg';
+      const photoPath = `${userId}/${entry.id}.${extension}`;
+      const { error: uploadError } = await supabase.storage
+        .from('catch-photos')
+        .upload(photoPath, photo, { contentType: photo.type, upsert: true });
+      if (uploadError) throw new Error(`No se pudo subir la nueva foto: ${uploadError.message}`);
+      nextPhotoUrl = photoPath;
+    } else if (removeExistingPhoto) {
+      nextPhotoUrl = undefined;
+    }
+
+    const updatedEntry = {
+      ...entry,
+      photoUrl: nextPhotoUrl,
+      caughtAt: entry.caughtAt,
+      createdAt: editingCatch?.createdAt ?? entry.createdAt,
+    };
+
+    const { error } = await supabase
+      .from('catches')
+      .update(catchLogToSupabase(updatedEntry, userId))
+      .eq('id', entry.id)
+      .eq('user_id', userId);
+
+    if (error) {
+      if (photo && nextPhotoUrl !== editingCatch?.photoUrl) {
+        await supabase.storage.from('catch-photos').remove([nextPhotoUrl!]);
+      }
+      throw new Error(`No se pudo actualizar la captura: ${error.message}`);
+    }
+
+    if (photo && editingCatch?.photoUrl && editingCatch.photoUrl !== nextPhotoUrl) {
+      await supabase.storage.from('catch-photos').remove([editingCatch.photoUrl]);
+    }
+    if (removeExistingPhoto && editingCatch?.photoUrl) {
+      await supabase.storage.from('catch-photos').remove([editingCatch.photoUrl]);
+    }
+
+    setCatches((prev) => prev.map((item) => item.id === entry.id ? updatedEntry : item));
+  };
+
+  const handleDeleteCatch = async (catchId: string) => {
+    if (!userId) throw new Error('Inicia sesión para borrar una captura.');
+
+    const item = catches.find((entry) => entry.id === catchId);
+    if (!item) return;
+
+    const { error } = await supabase.from('catches').delete().eq('id', catchId).eq('user_id', userId);
+    if (error) throw new Error(`No se pudo borrar la captura: ${error.message}`);
+
+    if (item.photoUrl) {
+      const { error: storageError } = await supabase.storage.from('catch-photos').remove([item.photoUrl]);
+      if (storageError) console.error('Error borrando la foto:', storageError);
+    }
+
+    setCatches((prev) => prev.filter((entry) => entry.id !== catchId));
   };
 
   const handleSignOut = async () => {
@@ -512,7 +639,11 @@ export default function App() {
                     Cargando mareas...
                   </div>
                 ) : tides ? (
-                  <TideChart tides={tides} currentTimeIso={currentHour.time} />
+                  <TideChart
+                    key={activeSpot.id}
+                    tides={tides}
+                    currentTimeIso={tideChartCurrentTime}
+                  />
                 ) : null}
                 <HourlyStrip
                   hours={visibleForecastHours}
@@ -544,7 +675,22 @@ export default function App() {
           <CatchFeed
             catches={catches}
             spots={spots}
-            onOpenAddCatch={() => setIsAddCatchOpen(true)}
+            onOpenAddCatch={() => { setEditingCatch(null); setIsAddCatchOpen(true); }}
+            currentUserId={userId}
+            onDeleteCatch={handleDeleteCatch}
+            onEditCatch={(catchItem) => {
+              setEditingCatch(catchItem);
+              setEditingCatchPhotoUrl(undefined);
+              setIsAddCatchOpen(true);
+              if (catchItem.photoUrl) {
+                supabase.storage
+                  .from('catch-photos')
+                  .createSignedUrl(catchItem.photoUrl, 60 * 60)
+                  .then(({ data, error }) => {
+                    if (!error) setEditingCatchPhotoUrl(data.signedUrl);
+                  });
+              }
+            }}
           />
         )}
       </main>
@@ -570,8 +716,10 @@ export default function App() {
           spots={spots}
           defaultSpotId={selectedSpotId}
           currentConditions={currentHour}
-          onClose={() => setIsAddCatchOpen(false)}
-          onSave={handleAddCatch}
+          initialCatch={editingCatch ?? undefined}
+          initialPhotoUrl={editingCatchPhotoUrl}
+          onClose={() => { setIsAddCatchOpen(false); setEditingCatch(null); setEditingCatchPhotoUrl(undefined); }}
+          onSave={editingCatch ? handleUpdateCatch : handleAddCatch}
         />
       )}
     </div>

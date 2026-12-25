@@ -4,6 +4,16 @@ import { describe, expect, it, vi } from 'vitest';
 import type { CatchLog, Spot } from '../../types/fishing';
 import { CatchFeed } from './CatchFeed';
 
+vi.mock('../../lib/supabase', () => ({
+  supabase: {
+    storage: {
+      from: () => ({
+        createSignedUrl: vi.fn().mockResolvedValue({ data: { signedUrl: '' }, error: null }),
+      }),
+    },
+  },
+}));
+
 const spots: Spot[] = [
   { id: 'samil', name: 'Samil', lat: 42.2098, lon: -8.7785, type: 'beach', facingAngle: 290 },
 ];
@@ -16,6 +26,7 @@ function catchLog(overrides: Partial<CatchLog> = {}): CatchLog {
     species: 'Lubina',
     weightKg: 1.25,
     baitOrLure: 'Minnow blanco',
+    caughtAt: '2026-04-11',
     createdAt: '2026-04-11T10:30:00.000Z',
     conditions: {
       tideState: 'rising',
@@ -33,7 +44,7 @@ describe('CatchFeed', () => {
   it('shows the empty state and opens the add-catch flow', async () => {
     const user = userEvent.setup();
     const onOpenAddCatch = vi.fn();
-    render(<CatchFeed catches={[]} spots={spots} onOpenAddCatch={onOpenAddCatch} />);
+    render(<CatchFeed catches={[]} spots={spots} onOpenAddCatch={onOpenAddCatch} currentUserId="user-1" onDeleteCatch={vi.fn()} onEditCatch={vi.fn()} />);
 
     expect(screen.getByText('Todavía no hay capturas registradas. ¡Sube la primera!')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Registrar captura' }));
@@ -42,7 +53,7 @@ describe('CatchFeed', () => {
   });
 
   it('renders catch details, spot, weight and saved conditions', () => {
-    render(<CatchFeed catches={[catchLog()]} spots={spots} onOpenAddCatch={vi.fn()} />);
+    render(<CatchFeed catches={[catchLog()]} spots={spots} onOpenAddCatch={vi.fn()} currentUserId="user-1" onDeleteCatch={vi.fn()} onEditCatch={vi.fn()} />);
 
     expect(screen.getByRole('heading', { name: 'Lubina' })).toBeInTheDocument();
     expect(screen.getByText('Samil · por Alberto')).toBeInTheDocument();
@@ -72,12 +83,15 @@ describe('CatchFeed', () => {
         ]}
         spots={spots}
         onOpenAddCatch={vi.fn()}
+        currentUserId="user-1"
+        onDeleteCatch={vi.fn()}
+        onEditCatch={vi.fn()}
       />
     );
 
     expect(screen.getByText('Spot desconocido · por Alberto')).toBeInTheDocument();
     expect(screen.queryByText(/kg$/)).not.toBeInTheDocument();
-    expect(screen.getByText('-- m')).toBeInTheDocument();
+    expect(screen.queryByText(/ m$/)).not.toBeInTheDocument();
   });
 
   it('renders multiple catches', () => {
@@ -89,6 +103,9 @@ describe('CatchFeed', () => {
         ]}
         spots={spots}
         onOpenAddCatch={vi.fn()}
+        currentUserId="user-1"
+        onDeleteCatch={vi.fn()}
+        onEditCatch={vi.fn()}
       />
     );
 
