@@ -241,4 +241,68 @@ describe('AddCatchModal', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('No se pudo subir la foto');
     vi.unstubAllGlobals();
   });
+
+  it('opens the gallery instead of forcing the camera for catch photos', () => {
+    const { container } = render(
+      <AddCatchModal
+        spots={spots}
+        defaultSpotId="samil"
+        currentConditions={currentConditions}
+        onClose={vi.fn()}
+        onSave={vi.fn()}
+      />
+    );
+
+    const fileInput = container.querySelector('input[type="file"]');
+    expect(fileInput).not.toBeNull();
+    expect(fileInput).not.toHaveAttribute('capture');
+    expect(fileInput).toHaveAttribute('accept', 'image/jpeg,image/png,image/webp');
+  });
+
+  it('shows the existing photo when its signed URL arrives after opening edit', () => {
+    const initialCatch = {
+      id: 'catch-1',
+      spotId: 'canido',
+      author: 'Alberto',
+      species: 'Choco',
+      weightKg: 0.3,
+      baitOrLure: 'Potera',
+      photoUrl: 'user-1/catch-1.jpg',
+      caughtAt: '2026-12-23',
+      createdAt: '2026-12-23T10:00:00.000Z',
+      conditions: {
+        tideState: null, waveHeight: null, wavePeriod: null,
+        windSpeed: 0, windDirection: 0, pressure: 0,
+      },
+    } as const;
+    const { rerender } = render(
+      <AddCatchModal
+        spots={spots}
+        defaultSpotId="samil"
+        currentConditions={currentConditions}
+        initialCatch={initialCatch}
+        onClose={vi.fn()}
+        onSave={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText('Añadir foto')).toBeInTheDocument();
+    rerender(
+      <AddCatchModal
+        spots={spots}
+        defaultSpotId="samil"
+        currentConditions={currentConditions}
+        initialCatch={initialCatch}
+        initialPhotoUrl="https://example.test/choco.jpg"
+        onClose={vi.fn()}
+        onSave={vi.fn()}
+      />
+    );
+
+    expect(screen.getByAltText('Vista previa de la captura')).toHaveAttribute(
+      'src',
+      'https://example.test/choco.jpg'
+    );
+    expect(screen.getByText('Sustituir foto')).toBeInTheDocument();
+  });
 });
