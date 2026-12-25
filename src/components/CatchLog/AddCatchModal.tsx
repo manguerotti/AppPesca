@@ -31,8 +31,14 @@ export function AddCatchModal({ spots, defaultSpotId, currentConditions, initial
   const [saveError, setSaveError] = useState('');
   const [saving, setSaving] = useState(false);
 
+  useEffect(() => {
+    if (initialPhotoUrl && !photo && !removeExistingPhoto) {
+      setPreviewUrl(initialPhotoUrl);
+    }
+  }, [initialPhotoUrl, photo, removeExistingPhoto]);
+
   useEffect(() => () => {
-    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    if (previewUrl?.startsWith('blob:')) URL.revokeObjectURL(previewUrl);
   }, [previewUrl]);
 
   const selectPhoto = (file?: File) => {
@@ -46,14 +52,14 @@ export function AddCatchModal({ spots, defaultSpotId, currentConditions, initial
       setPhotoError('La foto no puede superar los 5 MB.');
       return;
     }
-    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    if (previewUrl?.startsWith('blob:')) URL.revokeObjectURL(previewUrl);
     setPhoto(file);
     setRemoveExistingPhoto(false);
     setPreviewUrl(URL.createObjectURL(file));
   };
 
   const removePhoto = () => {
-    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    if (previewUrl?.startsWith('blob:')) URL.revokeObjectURL(previewUrl);
     setPhoto(undefined);
     setPreviewUrl(undefined);
     setRemoveExistingPhoto(Boolean(existingPhoto));
@@ -142,13 +148,13 @@ export function AddCatchModal({ spots, defaultSpotId, currentConditions, initial
             <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-slate-700 px-3 py-4 text-slate-300 hover:border-sky-500">
               <ImagePlus className="h-5 w-5" />
               Añadir foto
-              <input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" className="hidden" onChange={(e) => selectPhoto(e.target.files?.[0])} />
+              <input type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(e) => selectPhoto(e.target.files?.[0])} />
             </label>
           )}
           {previewUrl && (
             <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-700 px-3 py-2 text-slate-300">
               <Camera className="h-4 w-4" /> Sustituir foto
-              <input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" className="hidden" onChange={(e) => selectPhoto(e.target.files?.[0])} />
+              <input type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(e) => selectPhoto(e.target.files?.[0])} />
             </label>
           )}
           {photoError && <p role="alert" className="text-xs text-rose-400">{photoError}</p>}
