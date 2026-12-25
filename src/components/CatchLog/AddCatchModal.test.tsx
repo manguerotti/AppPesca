@@ -241,4 +241,21 @@ describe('AddCatchModal', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('No se pudo subir la foto');
     vi.unstubAllGlobals();
   });
+
+  it('opens the gallery instead of forcing the camera for catch photos', () => {
+    const { container } = render(
+      <AddCatchModal
+        spots={spots}
+        defaultSpotId="samil"
+        currentConditions={currentConditions}
+        onClose={vi.fn()}
+        onSave={vi.fn()}
+      />
+    );
+
+    const fileInput = container.querySelector('input[type="file"]');
+    expect(fileInput).not.toBeNull();
+    expect(fileInput).not.toHaveAttribute('capture');
+    expect(fileInput).toHaveAttribute('accept', 'image/jpeg,image/png,image/webp');
+  });
 });
