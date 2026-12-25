@@ -31,8 +31,14 @@ export function AddCatchModal({ spots, defaultSpotId, currentConditions, initial
   const [saveError, setSaveError] = useState('');
   const [saving, setSaving] = useState(false);
 
+  useEffect(() => {
+    if (initialPhotoUrl && !photo && !removeExistingPhoto) {
+      setPreviewUrl(initialPhotoUrl);
+    }
+  }, [initialPhotoUrl, photo, removeExistingPhoto]);
+
   useEffect(() => () => {
-    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    if (previewUrl?.startsWith('blob:')) URL.revokeObjectURL(previewUrl);
   }, [previewUrl]);
 
   const selectPhoto = (file?: File) => {
@@ -46,14 +52,14 @@ export function AddCatchModal({ spots, defaultSpotId, currentConditions, initial
       setPhotoError('La foto no puede superar los 5 MB.');
       return;
     }
-    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    if (previewUrl?.startsWith('blob:')) URL.revokeObjectURL(previewUrl);
     setPhoto(file);
     setRemoveExistingPhoto(false);
     setPreviewUrl(URL.createObjectURL(file));
   };
 
   const removePhoto = () => {
-    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    if (previewUrl?.startsWith('blob:')) URL.revokeObjectURL(previewUrl);
     setPhoto(undefined);
     setPreviewUrl(undefined);
     setRemoveExistingPhoto(Boolean(existingPhoto));

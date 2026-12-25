@@ -16,6 +16,7 @@ import { AuthModal } from './components/Auth/AuthModal';
 import { BottomNav, type AppTab } from './components/Layout/BottomNav';
 import type { CatchLog, Spot, SpotType } from './types/fishing';
 import { isUuid } from './lib/catch-validation';
+import { getCatchPhotoPath } from './lib/catch-photo';
 import { getNextSelectedSpotId, getSpotCatchCount, getSpotDeletionBlockMessage } from './lib/spot-deletion';
 import {
   getForecastDayKeys,
@@ -514,8 +515,7 @@ export default function App() {
     let photoPath: string | undefined;
 
     if (photo) {
-      const extension = photo.name.split('.').pop()?.toLowerCase() || 'jpg';
-      photoPath = `${userId}/${entryWithId.id}.${extension}`;
+      photoPath = getCatchPhotoPath(userId, entryWithId.id, photo);
       const { error: uploadError } = await supabase.storage
         .from('catch-photos')
         .upload(photoPath, photo, { contentType: photo.type, upsert: false });
@@ -539,11 +539,10 @@ export default function App() {
     let nextPhotoUrl = editingCatch?.photoUrl ?? entry.photoUrl;
 
     if (photo) {
-      const extension = photo.name.split('.').pop()?.toLowerCase() || 'jpg';
-      const photoPath = `${userId}/${entry.id}.${extension}`;
+      const photoPath = getCatchPhotoPath(userId, entry.id, photo);
       const { error: uploadError } = await supabase.storage
         .from('catch-photos')
-        .upload(photoPath, photo, { contentType: photo.type, upsert: true });
+        .upload(photoPath, photo, { contentType: photo.type, upsert: false });
       if (uploadError) throw new Error(`No se pudo subir la nueva foto: ${uploadError.message}`);
       nextPhotoUrl = photoPath;
     } else if (removeExistingPhoto) {
