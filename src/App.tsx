@@ -14,6 +14,7 @@ import { AddSpotModal } from './components/Map/AddSpotModal';
 import { CatchFeed } from './components/CatchLog/CatchFeed';
 import { RankingScreen } from './components/Ranking/RankingScreen';
 import { PersonalStatsScreen } from './components/Stats/PersonalStatsScreen';
+import { SpotComparisonScreen } from './components/Compare/SpotComparisonScreen';
 import { AddCatchModal } from './components/CatchLog/AddCatchModal';
 import { AuthModal } from './components/Auth/AuthModal';
 import { BottomNav, type AppTab } from './components/Layout/BottomNav';
@@ -735,6 +736,16 @@ export default function App() {
               </div>
             )}
 
+            {spots.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setActiveTab('compare')}
+                className="w-full rounded-2xl border border-sky-500/40 bg-sky-500/10 px-4 py-3 text-left text-sm font-semibold text-sky-200"
+              >
+                ¿Dónde voy hoy? Compara tus spots por índice →
+              </button>
+            )}
+
             {!forecastLoading && forecastDays.length > 0 && (
               <ForecastDaySelector
                 days={forecastDays}
@@ -774,6 +785,19 @@ export default function App() {
               </>
             )}
           </>
+        )}
+
+        {!loading && userId && activeTab === 'compare' && (
+          <SpotComparisonScreen
+            spots={spots}
+            onBack={() => setActiveTab('dashboard')}
+            onSelectSpot={(spot, timeKey) => {
+              setSelectedSpotId(spot.id);
+              setSelectedDayKey(timeKey.slice(0, 10));
+              setSelectedHourIso(timeKey);
+              setActiveTab('dashboard');
+            }}
+          />
         )}
 
         {!loading && userId && activeTab === 'map' && (
