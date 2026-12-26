@@ -59,6 +59,7 @@ export function useSpotForecast(spot: Spot | undefined): UseSpotForecastResult {
               seaSurfaceTemp: marineHour?.seaSurfaceTemp ?? null,
               tideHeight: null,
               tideState: null,
+              tideCoefficient: null,
             };
           })
         );
@@ -105,12 +106,18 @@ export function useSpotForecast(spot: Spot | undefined): UseSpotForecastResult {
 
   const forecast = useMemo(() => {
     const tideByTime = new Map(tides?.hourly.map((hour) => [hour.time.slice(0, 13), hour]) ?? []);
+    const coefficientByDate = new Map(
+      tides?.events
+        .filter((event) => event.coefficient !== undefined)
+        .map((event) => [event.time.slice(0, 10), event.coefficient]) ?? []
+    );
     return forecastBase.map((hour) => {
       const tide = tideByTime.get(hour.time.slice(0, 13));
       return {
         ...hour,
         tideHeight: tide?.height ?? null,
         tideState: tide?.state ?? null,
+        tideCoefficient: coefficientByDate.get(hour.time.slice(0, 10)) ?? null,
       };
     });
   }, [forecastBase, tides]);

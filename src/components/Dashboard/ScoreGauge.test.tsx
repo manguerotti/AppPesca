@@ -9,11 +9,14 @@ const score: FishingScore = {
   windRelation: 'offshore',
   pressureTrend: 'stable',
   safetyWarning: null,
+  confidence: 100,
+  reasons: ['Viento favorable'],
   breakdown: {
-    wind: 28,
-    swell: 20,
-    pressure: 16,
-    tide: 8,
+    wind: 22,
+    swell: 18,
+    pressure: 12,
+    tide: 12,
+    light: 8,
   },
 };
 
@@ -32,5 +35,7 @@ describe('ScoreGauge', () => {
 
     expect(screen.getByText('72')).toBeInTheDocument();
     expect(screen.getByText('Buena')).toBeInTheDocument();
+    expect(screen.getByText('Luz')).toBeInTheDocument();
+    expect(screen.getByText(/Confianza: 100%/)).toBeInTheDocument();
   });
 });

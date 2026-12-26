@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Loader2, MapPin, Plus } from 'lucide-react';
 import { useSpotForecast } from './hooks/useSpotForecast';
 import { calculateFishingScore } from './lib/scoring';
+import { getSolunarData } from './lib/solunar';
 import { getCurrentTideTimeKey } from './lib/tide-chart';
 import { supabase } from './lib/supabase';
 import { FishingDashboard } from './components/Dashboard/FishingDashboard';
@@ -12,6 +13,8 @@ import { SpotsMap } from './components/Map/SpotsMap';
 import { AddSpotModal } from './components/Map/AddSpotModal';
 import { CatchFeed } from './components/CatchLog/CatchFeed';
 import { RankingScreen } from './components/Ranking/RankingScreen';
+import { PersonalStatsScreen } from './components/Stats/PersonalStatsScreen';
+import { SpotComparisonScreen } from './components/Compare/SpotComparisonScreen';
 import { AddCatchModal } from './components/CatchLog/AddCatchModal';
 import { AuthModal } from './components/Auth/AuthModal';
 import { BottomNav, type AppTab } from './components/Layout/BottomNav';
@@ -194,6 +197,7 @@ export default function App() {
   const [selectedDayKey, setSelectedDayKey] = useState(() => getLocalDateKey(new Date()));
   const [selectedHourIso, setSelectedHourIso] = useState<string | null>(null);
   const [isAddSpotOpen, setIsAddSpotOpen] = useState(false);
+  const [editingSpot, setEditingSpot] = useState<Spot | null>(null);
   const [mapClickLatLng, setMapClickLatLng] = useState<{ lat: number; lon: number } | null>(null);
   const [isAddCatchOpen, setIsAddCatchOpen] = useState(false);
   const [editingCatch, setEditingCatch] = useState<CatchLog | null>(null);
@@ -483,10 +487,18 @@ export default function App() {
   const pressure6hAgo =
     currentHourIndex >= 6 ? forecast[currentHourIndex - 6]?.pressure ?? null : null;
 
+  const solunar = useMemo(() => {
+    if (!activeSpot || !currentHour) return null;
+    return getSolunarData(new Date(currentHour.time), activeSpot.lat, activeSpot.lon);
+  }, [activeSpot, currentHour]);
+
   const score = useMemo(() => {
     if (!activeSpot || !currentHour) return null;
-    return calculateFishingScore(activeSpot, currentHour, pressure6hAgo);
-  }, [activeSpot, currentHour, pressure6hAgo]);
+    return calculateFishingScore(activeSpot, currentHour, pressure6hAgo, {
+      solunar,
+      selectedAt: new Date(currentHour.time),
+    });
+  }, [activeSpot, currentHour, pressure6hAgo, solunar]);
 
   const handleAddSpot = async (newSpot: Spot) => {
     if (!userId) return;
@@ -501,6 +513,22 @@ export default function App() {
     if (error) {
       console.error('Error guardando spot:', error);
     }
+  };
+
+  const handleUpdateSpot = async (updatedSpot: Spot) => {
+    if (!userId) throw new Error('Inicia sesión para editar un spot.');
+    if (!isUuid(updatedSpot.id)) throw new Error('Este spot no tiene un identificador válido.');
+    const { data, error } = await supabase
+      .from('spots')
+      .update(spotToSupabase(updatedSpot, userId))
+      .eq('id', updatedSpot.id)
+      .eq('user_id', userId)
+      .select('*');
+    if (error) throw new Error(`No se pudo actualizar el spot: ${error.message}`);
+    if (!data || data.length === 0) throw new Error('No se encontró el spot o no tienes permiso para editarlo.');
+    const savedSpot = spotRowToSpot(data[0] as SpotRow);
+    setSpots((prev) => prev.map((spot) => spot.id === savedSpot.id ? savedSpot : spot));
+    setSelectedSpotId(savedSpot.id);
   };
 
   const handleDeleteSpot = async (spot: Spot) => {
@@ -725,6 +753,16 @@ export default function App() {
               </div>
             )}
 
+            {spots.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setActiveTab('compare')}
+                className="w-full rounded-2xl border border-sky-500/40 bg-sky-500/10 px-4 py-3 text-left text-sm font-semibold text-sky-200"
+              >
+                ¿Dónde voy hoy? Compara tus spots por índice →
+              </button>
+            )}
+
             {!forecastLoading && forecastDays.length > 0 && (
               <ForecastDaySelector
                 days={forecastDays}
@@ -742,6 +780,7 @@ export default function App() {
                   spot={activeSpot}
                   current={currentHour}
                   score={score}
+                  solunar={solunar}
                   scoreLoading={tidesLoading}
                 />
                 {tidesLoading ? (
@@ -765,6 +804,19 @@ export default function App() {
           </>
         )}
 
+        {!loading && userId && activeTab === 'compare' && (
+          <SpotComparisonScreen
+            spots={spots}
+            onBack={() => setActiveTab('dashboard')}
+            onSelectSpot={(spot, timeKey) => {
+              setSelectedSpotId(spot.id);
+              setSelectedDayKey(timeKey.slice(0, 10));
+              setSelectedHourIso(timeKey);
+              setActiveTab('dashboard');
+            }}
+          />
+        )}
+
         {!loading && userId && activeTab === 'map' && (
           <SpotsMap
             spots={spots}
@@ -775,6 +827,7 @@ export default function App() {
             }}
             onOpenAddSpot={() => setIsAddSpotOpen(true)}
             onDeleteSpot={handleDeleteSpot}
+            onEditSpot={(spot) => { setEditingSpot(spot); setIsAddSpotOpen(true); }}
             spotCatchCounts={spotCatchCounts}
             onMapClick={(lat, lon) => {
               setMapClickLatLng({ lat, lon });
@@ -806,6 +859,10 @@ export default function App() {
           />
         )}
 
+        {!loading && userId && activeTab === 'stats' && (
+          <PersonalStatsScreen catches={catches} spots={spots} />
+        )}
+
         {!loading && userId && activeTab === 'ranking' && (
           <RankingScreen
             entries={rankingEntries}
@@ -825,9 +882,11 @@ export default function App() {
         <AddSpotModal
           onClose={() => {
             setIsAddSpotOpen(false);
+            setEditingSpot(null);
             setMapClickLatLng(null);
           }}
-          onSave={handleAddSpot}
+          onSave={editingSpot ? handleUpdateSpot : handleAddSpot}
+          initialSpot={editingSpot ?? undefined}
           initialLat={mapClickLatLng?.lat ?? undefined}
           initialLon={mapClickLatLng?.lon ?? undefined}
         />

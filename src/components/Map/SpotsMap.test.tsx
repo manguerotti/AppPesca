@@ -28,6 +28,7 @@ function renderMap(overrides: Partial<React.ComponentProps<typeof SpotsMap>> = {
     onSelectSpot: vi.fn(),
     onOpenAddSpot: vi.fn(),
     onDeleteSpot: vi.fn().mockResolvedValue(undefined),
+    onEditSpot: vi.fn(),
     spotCatchCounts: { 'spot-1': 0, 'spot-2': 2 },
     ...overrides,
   };
@@ -89,5 +90,12 @@ describe('SpotsMap spot deletion', () => {
     expect(screen.getByText('Todavía no tienes spots')).toBeInTheDocument();
     await user.click(screen.getAllByRole('button', { name: 'Nuevo spot' })[1]);
     expect(props.onOpenAddSpot).toHaveBeenCalledOnce();
+  });
+
+  it('offers editing each spot', async () => {
+    const user = userEvent.setup();
+    const props = renderMap();
+    await user.click(screen.getByRole('button', { name: 'Editar spot Playa de Samil' }));
+    expect(props.onEditSpot).toHaveBeenCalledWith(spots[0]);
   });
 });

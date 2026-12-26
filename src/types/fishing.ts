@@ -23,21 +23,25 @@ export interface Spot {
 export interface ForecastHour extends WeatherHour, MarineHour {
   tideHeight: number | null;
   tideState: TideSeriesPoint['state'] | null;
+  tideCoefficient?: number | null;
 }
 
 export type WindRelation = 'onshore' | 'cross-shore' | 'offshore';
 
 export interface FishingScore {
   total: number; // 0 - 100
-  label: 'Mala' | 'Regular' | 'Buena' | 'Épica';
+  label: 'Mala' | 'Regular' | 'Buena' | 'Muy buena' | 'Épica';
   windRelation: WindRelation;
   pressureTrend: 'falling' | 'stable' | 'rising';
   safetyWarning: string | null;
+  confidence: number; // 0 - 100, según bloques con datos
+  reasons: string[];
   breakdown: {
-    wind: number; // 0 - 30
-    swell: number; // 0 - 30
-    pressure: number; // 0 - 20
+    wind: number; // 0 - 25
+    swell: number; // 0 - 25
     tide: number; // 0 - 20
+    pressure: number; // 0 - 15
+    light: number; // 0 - 15
   };
 }
 
@@ -59,5 +63,8 @@ export interface CatchLog {
     windSpeed: number;
     windDirection: number;
     pressure: number;
+    moonPhase?: number;
+    moonIllumination?: number;
+    moonPhaseName?: string;
   };
 }

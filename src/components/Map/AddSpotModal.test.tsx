@@ -19,7 +19,7 @@ describe('AddSpotModal', () => {
     render(<AddSpotModal onClose={onClose} onSave={onSave} />);
 
     await user.type(screen.getByPlaceholderText(/Nombre/), '  Cala de las Rocas  ');
-    await user.selectOptions(screen.getByRole('combobox'), 'rock');
+    await user.selectOptions(screen.getAllByRole('combobox')[0], 'rock');
     await user.click(screen.getByRole('button', { name: /NO/ }));
     await user.clear(screen.getByPlaceholderText('Latitud'));
     await user.type(screen.getByPlaceholderText('Latitud'), '42.123456');
@@ -36,6 +36,8 @@ describe('AddSpotModal', () => {
       lon: -8.654321,
       facingAngle: 315,
       notes: 'Mejor con marea subiendo',
+      optimalTide: 'any',
+      maxSafeWaveHeight: undefined,
     });
     expect(onClose).toHaveBeenCalledTimes(1);
   });
@@ -91,5 +93,42 @@ describe('AddSpotModal', () => {
     await user.click(closeButton as HTMLButtonElement);
 
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('prefills and saves an existing spot keeping its id', async () => {
+    const user = userEvent.setup();
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    render(
+      <AddSpotModal
+        onClose={vi.fn()}
+        onSave={onSave}
+        initialSpot={{
+          id: 'spot-1', name: 'Samil', type: 'beach', lat: 42.2, lon: -8.7,
+          facingAngle: 290, notes: 'Nota', optimalTide: 'rising', maxSafeWaveHeight: 1.8,
+        }}
+      />
+    );
+    expect(screen.getByRole('heading', { name: 'Editar spot' })).toBeInTheDocument();
+    await user.clear(screen.getByPlaceholderText(/Nombre/));
+    await user.type(screen.getByPlaceholderText(/Nombre/), 'Samil norte');
+    await user.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({
+      id: 'spot-1', name: 'Samil norte', optimalTide: 'rising', maxSafeWaveHeight: 1.8,
+    }));
+  });
+
+  it('shows save errors without closing', async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    render(
+      <AddSpotModal
+        onClose={onClose}
+        onSave={vi.fn().mockRejectedValue(new Error('Sin conexión'))}
+        initialSpot={{ id: 'spot-1', name: 'Samil', type: 'beach', lat: 42.2, lon: -8.7, facingAngle: 290 }}
+      />
+    );
+    await user.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Sin conexión');
+    expect(onClose).not.toHaveBeenCalled();
   });
 });

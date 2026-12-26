@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Fish, Plus, Pencil, Trash2, Wind, Waves, X } from 'lucide-react';
+import { Fish, Plus, Pencil, Share2, Trash2, Wind, Waves, X } from 'lucide-react';
 import type { CatchLog, Spot } from '../../types/fishing';
 import { supabase } from '../../lib/supabase';
+import { ShareCatchModal } from './ShareCatchModal';
 
 interface CatchFeedProps {
   catches: CatchLog[];
@@ -14,6 +15,7 @@ interface CatchFeedProps {
 
 export function CatchFeed({ catches, spots, currentUserId, onOpenAddCatch, onDeleteCatch, onEditCatch }: CatchFeedProps) {
   const [confirming, setConfirming] = useState<CatchLog>();
+  const [sharing, setSharing] = useState<CatchLog>();
   const [photoUrls, setPhotoUrls] = useState<Record<string, string>>({});
   const [deleteError, setDeleteError] = useState('');
   const [deleting, setDeleting] = useState(false);
@@ -75,6 +77,7 @@ export function CatchFeed({ catches, spots, currentUserId, onOpenAddCatch, onDel
                   </div>
                   <div className="flex items-center gap-2">
                     {item.weightKg && <span className="rounded-full bg-slate-800 px-2.5 py-1 text-xs font-semibold text-white">{item.weightKg} kg</span>}
+                    <button type="button" onClick={() => setSharing(item)} className="rounded-lg p-2 text-slate-400 hover:bg-sky-500/10 hover:text-sky-400" aria-label={`Compartir captura de ${item.species}`}><Share2 className="h-4 w-4" /></button>
                     {currentUserId && (
                       <>
                         <button type="button" onClick={() => onEditCatch(item)} className="rounded-lg p-2 text-slate-400 hover:bg-sky-500/10 hover:text-sky-400" aria-label={`Editar captura de ${item.species}`}><Pencil className="h-4 w-4" /></button>
@@ -99,6 +102,15 @@ export function CatchFeed({ catches, spots, currentUserId, onOpenAddCatch, onDel
       )}
 
       {deleteError && !confirming && <p role="alert" className="text-sm text-rose-400">{deleteError}</p>}
+
+      {sharing && (
+        <ShareCatchModal
+          item={sharing}
+          spotName={getSpotName(sharing.spotId)}
+          photoUrl={photoUrls[sharing.id]}
+          onClose={() => setSharing(undefined)}
+        />
+      )}
 
       {confirming && (
         <div className="fixed inset-0 z-[2100] flex items-center justify-center bg-black/70 p-4">
