@@ -81,6 +81,64 @@ create policy "Users can delete their own catches"
   on catches for delete
   using (auth.uid() = user_id);
 
+-- Ranking agregado de capturas.
+-- SECURITY DEFINER permite agregar capturas de todos los usuarios sin abrir la
+-- tabla catches: solo devuelve nombre visible y estadísticas, nunca spots,
+-- fotos, coordenadas, señuelos ni condiciones.
+create or replace function public.get_catch_ranking()
+returns table (
+  user_id uuid,
+  display_name text,
+  catch_count bigint,
+  total_weight_kg double precision,
+  biggest_weight_kg double precision,
+  biggest_species text
+)
+language sql
+security definer
+set search_path = public
+as $$
+  with per_user as (
+    select
+      c.user_id,
+      count(*) as catch_count,
+      coalesce(sum(c.weight_kg), 0)::double precision as total_weight_kg,
+      max(c.weight_kg)::double precision as biggest_weight_kg
+    from public.catches c
+    group by c.user_id
+  ),
+  display_names as (
+    select distinct on (c.user_id)
+      c.user_id,
+      nullif(trim(c.author), '') as display_name
+    from public.catches c
+    where lower(trim(c.author)) <> 'anónimo'
+    order by c.user_id, c.created_at desc
+  ),
+  biggest_catches as (
+    select distinct on (c.user_id)
+      c.user_id,
+      c.species as biggest_species
+    from public.catches c
+    where c.weight_kg is not null
+    order by c.user_id, c.weight_kg desc, c.created_at desc
+  )
+  select
+    p.user_id,
+    coalesce(d.display_name, 'Anónimo') as display_name,
+    p.catch_count,
+    p.total_weight_kg,
+    p.biggest_weight_kg,
+    b.biggest_species
+  from per_user p
+  left join display_names d on d.user_id = p.user_id
+  left join biggest_catches b on b.user_id = p.user_id;
+$$;
+
+revoke all on function public.get_catch_ranking() from public;
+revoke all on function public.get_catch_ranking() from anon;
+grant execute on function public.get_catch_ranking() to authenticated;
+
 -- Índices para consultas más rápidas
 create index spots_user_id_idx on spots(user_id);
 create index catches_user_id_idx on catches(user_id);

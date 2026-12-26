@@ -11,12 +11,14 @@ import { ForecastDaySelector } from './components/Dashboard/ForecastDaySelector'
 import { SpotsMap } from './components/Map/SpotsMap';
 import { AddSpotModal } from './components/Map/AddSpotModal';
 import { CatchFeed } from './components/CatchLog/CatchFeed';
+import { RankingScreen } from './components/Ranking/RankingScreen';
 import { AddCatchModal } from './components/CatchLog/AddCatchModal';
 import { AuthModal } from './components/Auth/AuthModal';
 import { BottomNav, type AppTab } from './components/Layout/BottomNav';
 import type { CatchLog, Spot, SpotType } from './types/fishing';
 import { isUuid } from './lib/catch-validation';
 import { getCatchPhotoPath } from './lib/catch-photo';
+import { rankingRowToEntry, type RankingEntry, type RankingRow } from './lib/ranking';
 import { getNextSelectedSpotId, getSpotCatchCount, getSpotDeletionBlockMessage } from './lib/spot-deletion';
 import {
   getForecastDayKeys,
@@ -197,6 +199,10 @@ export default function App() {
   const [editingCatch, setEditingCatch] = useState<CatchLog | null>(null);
   const [editingCatchPhotoUrl, setEditingCatchPhotoUrl] = useState<string | undefined>();
   const [isAuthOpen, setIsAuthOpen] = useState(false);
+  const [rankingEntries, setRankingEntries] = useState<RankingEntry[]>([]);
+  const [rankingLoading, setRankingLoading] = useState(false);
+  const [rankingError, setRankingError] = useState('');
+  const [rankingReloadKey, setRankingReloadKey] = useState(0);
 
   // Cargar datos de Supabase al montar y cuando cambie el usuario
   useEffect(() => {
@@ -397,6 +403,29 @@ export default function App() {
     };
   }, [userId]);
 
+
+  useEffect(() => {
+    if (!userId || activeTab !== 'ranking') return;
+    let cancelled = false;
+    setRankingLoading(true);
+    setRankingError('');
+
+    supabase.rpc('get_catch_ranking').then(({ data, error: rankingRpcError }) => {
+      if (cancelled) return;
+      if (rankingRpcError) {
+        console.error('Error cargando ranking:', rankingRpcError);
+        setRankingEntries([]);
+        setRankingError('No se pudo cargar el ranking. Comprueba que la migración de Supabase está aplicada.');
+      } else {
+        setRankingEntries(((data ?? []) as RankingRow[]).map(rankingRowToEntry));
+      }
+      setRankingLoading(false);
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTab, rankingReloadKey, userId]);
 
   const activeSpot = useMemo(
     () => spots.find((s) => s.id === selectedSpotId) ?? spots[0],
@@ -774,6 +803,16 @@ export default function App() {
                   });
               }
             }}
+          />
+        )}
+
+        {!loading && userId && activeTab === 'ranking' && (
+          <RankingScreen
+            entries={rankingEntries}
+            currentUserId={userId}
+            loading={rankingLoading}
+            error={rankingError}
+            onRetry={() => setRankingReloadKey((key) => key + 1)}
           />
         )}
       </main>

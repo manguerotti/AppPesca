@@ -1,0 +1,128 @@
+import { useMemo, useState } from 'react';
+import { Fish, Loader2, Scale, Trophy } from 'lucide-react';
+import {
+  formatWeight,
+  sortRanking,
+  type RankingEntry,
+  type RankingTab,
+} from '../../lib/ranking';
+
+interface RankingScreenProps {
+  entries: RankingEntry[];
+  currentUserId: string;
+  loading: boolean;
+  error: string;
+  onRetry: () => void;
+}
+
+const TABS: { id: RankingTab; label: string; icon: typeof Fish }[] = [
+  { id: 'catches', label: 'Más capturas', icon: Fish },
+  { id: 'totalWeight', label: 'Peso total', icon: Scale },
+  { id: 'biggestCatch', label: 'Mayor captura', icon: Trophy },
+];
+
+const MEDALS = ['🥇', '🥈', '🥉'];
+
+function primaryValue(entry: RankingEntry, tab: RankingTab): string {
+  if (tab === 'catches') return `${entry.catchCount} ${entry.catchCount === 1 ? 'captura' : 'capturas'}`;
+  if (tab === 'totalWeight') return formatWeight(entry.totalWeightKg);
+  return formatWeight(entry.biggestWeightKg);
+}
+
+function secondaryValue(entry: RankingEntry, tab: RankingTab): string {
+  if (tab === 'catches') return `Peso total: ${formatWeight(entry.totalWeightKg)}`;
+  if (tab === 'totalWeight') return `${entry.catchCount} ${entry.catchCount === 1 ? 'captura' : 'capturas'}`;
+  return entry.biggestSpecies ? `Especie: ${entry.biggestSpecies}` : 'Sin captura con peso';
+}
+
+export function RankingScreen({ entries, currentUserId, loading, error, onRetry }: RankingScreenProps) {
+  const [tab, setTab] = useState<RankingTab>('catches');
+  const sortedEntries = useMemo(() => sortRanking(entries, tab), [entries, tab]);
+
+  return (
+    <section className="space-y-4">
+      <div>
+        <h1 className="flex items-center gap-2 text-xl font-bold text-white">
+          <Trophy className="h-6 w-6 text-amber-400" />
+          Ranking
+        </h1>
+        <p className="mt-1 text-sm text-slate-400">
+          Clasificación de todos los usuarios según sus capturas registradas.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-3 gap-2" role="tablist" aria-label="Tipo de ranking">
+        {TABS.map(({ id, label, icon: Icon }) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={tab === id}
+            onClick={() => setTab(id)}
+            className={`flex items-center justify-center gap-1.5 rounded-xl border px-2 py-2 text-xs font-semibold transition ${
+              tab === id
+                ? 'border-sky-500 bg-sky-500/15 text-sky-300'
+                : 'border-slate-800 bg-slate-900 text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            <Icon className="h-4 w-4 shrink-0" />
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {loading ? (
+        <div className="flex items-center justify-center gap-2 rounded-2xl border border-slate-800 bg-slate-900 p-8 text-sm text-slate-400">
+          <Loader2 className="h-5 w-5 animate-spin" />
+          Cargando ranking...
+        </div>
+      ) : error ? (
+        <div className="rounded-2xl border border-red-900/60 bg-red-950/30 p-6 text-center">
+          <p className="text-sm text-red-200">{error}</p>
+          <button
+            type="button"
+            onClick={onRetry}
+            className="mt-4 rounded-xl bg-sky-600 px-4 py-2 text-sm font-semibold text-white"
+          >
+            Reintentar
+          </button>
+        </div>
+      ) : sortedEntries.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-slate-800 p-8 text-center">
+          <Trophy className="mx-auto h-8 w-8 text-slate-600" />
+          <p className="mt-3 text-sm text-slate-400">Todavía no hay capturas para crear el ranking.</p>
+        </div>
+      ) : (
+        <ol className="space-y-2">
+          {sortedEntries.map((entry, index) => {
+            const isCurrentUser = entry.userId === currentUserId;
+            return (
+              <li
+                key={entry.userId}
+                className={`flex items-center gap-3 rounded-2xl border p-3 ${
+                  isCurrentUser
+                    ? 'border-sky-500 bg-sky-500/15'
+                    : 'border-slate-800 bg-slate-900'
+                }`}
+              >
+                <div className="w-10 shrink-0 text-center text-lg font-bold text-slate-200">
+                  {MEDALS[index] ?? `${index + 1}.`}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-semibold text-white">
+                    {entry.displayName}
+                    {isCurrentUser && <span className="ml-2 text-xs font-medium text-sky-300">Tú</span>}
+                  </p>
+                  <p className="truncate text-xs text-slate-400">{secondaryValue(entry, tab)}</p>
+                </div>
+                <div className="shrink-0 text-right font-bold text-sky-300">
+                  {primaryValue(entry, tab)}
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+    </section>
+  );
+}
