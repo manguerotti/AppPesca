@@ -34,10 +34,15 @@ export function AddSpotModal({
   const [type, setType] = useState<SpotType>(initialSpot?.type ?? 'beach');
   const [lat, setLat] = useState(initialSpot?.lat.toString() ?? initialLat?.toFixed(4) ?? '42.2085');
   const [lon, setLon] = useState(initialSpot?.lon.toString() ?? initialLon?.toFixed(4) ?? '-8.7782');
-  const [facingAngle, setFacingAngle] = useState(initialSpot?.facingAngle ?? 270);
+  const [facingAngle, setFacingAngle] = useState(((initialSpot?.facingAngle ?? 270) % 360 + 360) % 360);
   const [notes, setNotes] = useState(initialSpot?.notes ?? '');
   const [optimalTide, setOptimalTide] = useState<Spot['optimalTide']>(initialSpot?.optimalTide ?? 'any');
   const [maxSafeWaveHeight, setMaxSafeWaveHeight] = useState(initialSpot?.maxSafeWaveHeight?.toString() ?? '');
+  const nearestCompassPoint = COMPASS_POINTS.reduce((nearest, point) => {
+    const distance = Math.abs(((facingAngle - point.degrees + 540) % 360) - 180);
+    const nearestDistance = Math.abs(((facingAngle - nearest.degrees + 540) % 360) - 180);
+    return distance < nearestDistance ? point : nearest;
+  }, COMPASS_POINTS[0]);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -80,7 +85,7 @@ export function AddSpotModal({
     <div className="fixed inset-0 z-[2000] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
       <form
         onSubmit={handleSubmit}
-        className="w-full max-w-md space-y-4 rounded-2xl border border-slate-800 bg-slate-900 p-5 text-sm"
+        className="max-h-[92dvh] w-full max-w-md space-y-4 overflow-y-auto rounded-2xl border border-slate-800 bg-slate-900 p-5 text-sm"
       >
         <div className="flex items-center justify-between">
           <h2 className="text-base font-bold text-white">{initialSpot ? 'Editar spot' : 'Guardar nuevo spot'}</h2>
@@ -98,42 +103,71 @@ export function AddSpotModal({
           className="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-white outline-none focus:border-sky-500"
         />
 
-        <div className="grid grid-cols-2 gap-3">
-          <select
-            value={type}
-            onChange={(e) => setType(e.target.value as SpotType)}
-            className="rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-white outline-none"
-          >
-            <option value="beach">Playa</option>
-            <option value="rock">Roca</option>
-            <option value="pier">Espigón</option>
-            <option value="mixed">Mixto</option>
-          </select>
+        <select
+          value={type}
+          onChange={(e) => setType(e.target.value as SpotType)}
+          className="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-white outline-none"
+        >
+          <option value="beach">Playa</option>
+          <option value="rock">Roca</option>
+          <option value="pier">Espigón</option>
+          <option value="mixed">Mixto</option>
+        </select>
 
-          {/* Brújula de 8 puntos en lugar de input numérico */}
-          <div className="flex items-end gap-1">
-            <span className="text-xs text-slate-400 mb-1">Orientación</span>
-            <div className="grid grid-cols-4 gap-1">
-              {COMPASS_POINTS.map((point) => (
+        <section aria-label="Orientación del spot" className="rounded-2xl border border-slate-800 bg-slate-950/40 p-4">
+          <h3 className="text-sm font-semibold text-white">Orientación del spot</h3>
+          <p className="mt-1 text-xs leading-relaxed text-slate-400">
+            Hacia dónde miras al mar desde el pesquero. Sirve para saber si el viento te da de cara, de espalda o cruzado.
+          </p>
+
+          <div className="relative mx-auto mt-4 aspect-square w-full max-w-64 rounded-full border border-slate-700 bg-[radial-gradient(circle_at_center,#16263f_0_34%,#0f1c30_35%_68%,#0b1628_69%)]">
+            <div className="absolute inset-[12%] rounded-full border border-dashed border-slate-700" />
+            <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-center">
+              <span className="block text-3xl font-bold leading-none text-white">{nearestCompassPoint.label}</span>
+              <span className="mt-1 block text-sm font-semibold text-sky-300">{facingAngle}°</span>
+            </div>
+            {COMPASS_POINTS.map((point) => {
+              const radians = ((point.degrees - 90) * Math.PI) / 180;
+              const left = 50 + 39 * Math.cos(radians);
+              const top = 50 + 39 * Math.sin(radians);
+              const selected = nearestCompassPoint.degrees === point.degrees;
+              return (
                 <button
                   type="button"
                   key={point.label}
+                  aria-label={`Orientación ${point.label} ${point.degrees} grados`}
+                  aria-pressed={selected}
                   onClick={() => setFacingAngle(point.degrees)}
-                  className={`rounded-lg border px-2 py-1.5 text-xs font-medium transition-colors ${
-                    facingAngle === point.degrees
-                      ? 'bg-sky-500 border-sky-500 text-slate-950'
-                      : 'border-slate-700 bg-slate-800 text-slate-300 hover:border-sky-500/50'
+                  style={{ left: `${left}%`, top: `${top}%` }}
+                  className={`absolute flex h-12 w-12 -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-2xl border text-sm font-bold transition-colors ${
+                    selected
+                      ? 'border-sky-400 bg-sky-500 text-white shadow-[0_0_0_4px_rgba(14,165,233,0.18)]'
+                      : 'border-slate-700 bg-slate-800 text-slate-200 hover:border-sky-500/60'
                   }`}
                 >
                   {point.label}
-                  <span className="text-[10px] block text-slate-500 mt-0.5">
+                  <span className={`text-[10px] font-medium ${selected ? 'text-sky-100' : 'text-slate-500'}`}>
                     {point.degrees}°
                   </span>
                 </button>
-              ))}
-            </div>
+              );
+            })}
           </div>
-        </div>
+
+          <label className="mt-4 flex items-center gap-3 rounded-xl border border-slate-800 bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-300">
+            Ajuste fino
+            <input
+              type="range"
+              min="0"
+              max="359"
+              step="1"
+              value={facingAngle}
+              onChange={(e) => setFacingAngle(Number(e.target.value))}
+              className="min-w-0 flex-1 accent-sky-500"
+            />
+            <span className="w-12 text-right text-sm font-bold text-sky-300">{facingAngle}°</span>
+          </label>
+        </section>
 
         <div className="grid grid-cols-2 gap-3">
           <input
@@ -182,18 +216,6 @@ export function AddSpotModal({
             />
           </label>
         </div>
-
-        <label className="block text-xs text-slate-400">
-          Orientación exacta (°)
-          <input
-            type="number"
-            min="0"
-            max="360"
-            value={facingAngle}
-            onChange={(e) => setFacingAngle(Number(e.target.value))}
-            className="mt-1 w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-white outline-none"
-          />
-        </label>
 
         <textarea
           rows={2}
