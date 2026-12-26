@@ -744,7 +744,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 pb-24 text-slate-100">
+    <div className="min-h-screen bg-slate-950 pb-32 text-slate-100">
       {/* Cabecera superior con selector de spot */}
       <header className="sticky top-0 z-[1200] border-b border-slate-800 bg-slate-950/90 backdrop-blur">
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-3 px-4 py-3">
