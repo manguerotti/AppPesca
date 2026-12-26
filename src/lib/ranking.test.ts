@@ -74,6 +74,7 @@ describe('rankingRowToEntry', () => {
       totalWeightKg: 3.25,
       biggestWeightKg: null,
       biggestSpecies: null,
+      avatarPath: null,
     });
   });
 });
