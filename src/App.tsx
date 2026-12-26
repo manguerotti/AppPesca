@@ -8,6 +8,7 @@ import { supabase } from './lib/supabase';
 import { FishingDashboard } from './components/Dashboard/FishingDashboard';
 import { TideChart } from './components/Dashboard/TideChart';
 import { HourlyStrip } from './components/Dashboard/HourlyStrip';
+import { WeatherForecast } from './components/Dashboard/WeatherForecast';
 import { ForecastDaySelector } from './components/Dashboard/ForecastDaySelector';
 import { SpotsMap } from './components/Map/SpotsMap';
 import { AddSpotModal } from './components/Map/AddSpotModal';
@@ -893,6 +894,7 @@ export default function App() {
                   solunar={solunar}
                   scoreLoading={tidesLoading}
                 />
+                <WeatherForecast forecast={forecast} selectedHour={currentHour} />
                 {tidesLoading ? (
                   <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4 text-sm text-slate-400">
                     Cargando mareas...
