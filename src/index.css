@@ -5,23 +5,27 @@
   filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%);
 }
 
-@keyframes tab-panel-enter {
-  from {
-    opacity: 0;
-    transform: translateY(8px) scale(0.995);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
+@keyframes tab-panel-enter-right {
+  from { opacity: 0; transform: translateX(56px); }
+  to { opacity: 1; transform: translateX(0); }
 }
 
-.tab-panel-enter {
-  animation: tab-panel-enter 240ms ease-out both;
+@keyframes tab-panel-enter-left {
+  from { opacity: 0; transform: translateX(-56px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+.tab-panel-enter-right {
+  animation: tab-panel-enter-right 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.tab-panel-enter-left {
+  animation: tab-panel-enter-left 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tab-panel-enter {
+  .tab-panel-enter-right,
+  .tab-panel-enter-left {
     animation: none;
   }
 }
