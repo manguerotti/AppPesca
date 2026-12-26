@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Fish, Loader2, Scale, Trophy } from 'lucide-react';
+import type { LatestCatch } from '../../lib/latest-catches';
 import {
   formatWeight,
   sortRanking,
@@ -13,6 +14,9 @@ interface RankingScreenProps {
   loading: boolean;
   error: string;
   onRetry: () => void;
+  latestCatches?: LatestCatch[];
+  latestLoading?: boolean;
+  latestError?: string;
 }
 
 const TABS: { id: RankingTab; label: string; icon: typeof Fish }[] = [
@@ -35,7 +39,8 @@ function secondaryValue(entry: RankingEntry, tab: RankingTab): string {
   return entry.biggestSpecies ? `Especie: ${entry.biggestSpecies}` : 'Sin captura con peso';
 }
 
-export function RankingScreen({ entries, currentUserId, loading, error, onRetry }: RankingScreenProps) {
+export function RankingScreen({ entries, currentUserId, loading, error, onRetry, latestCatches = [], latestLoading = false, latestError = '' }: RankingScreenProps) {
+  const [view, setView] = useState<'ranking' | 'latest'>('ranking');
   const [tab, setTab] = useState<RankingTab>('catches');
   const sortedEntries = useMemo(() => sortRanking(entries, tab), [entries, tab]);
 
@@ -51,6 +56,24 @@ export function RankingScreen({ entries, currentUserId, loading, error, onRetry 
         </p>
       </div>
 
+      <div className="grid grid-cols-2 gap-2" role="tablist" aria-label="Vista de ranking">
+        {([['ranking','Ranking'],['latest','Últimas capturas']] as const).map(([id,label]) => (
+          <button key={id} type="button" role="tab" aria-selected={view === id} onClick={() => setView(id)} className={`rounded-xl border px-3 py-2 text-sm font-semibold ${view === id ? 'border-sky-500 bg-sky-500/15 text-sky-300' : 'border-slate-800 bg-slate-900 text-slate-400'}`}>{label}</button>
+        ))}
+      </div>
+      {view === 'latest' ? (
+        latestLoading ? <div className="flex items-center justify-center gap-2 rounded-2xl border border-slate-800 bg-slate-900 p-8 text-sm text-slate-400"><Loader2 className="h-5 w-5 animate-spin" />Cargando capturas...</div>
+        : latestError ? <div className="rounded-2xl border border-red-900/60 bg-red-950/30 p-6 text-center"><p className="text-sm text-red-200">{latestError}</p><button type="button" onClick={onRetry} className="mt-4 rounded-xl bg-sky-600 px-4 py-2 text-sm font-semibold text-white">Reintentar</button></div>
+        : latestCatches.length === 0 ? <div className="rounded-2xl border border-dashed border-slate-800 p-8 text-center text-sm text-slate-400">Todavía no hay capturas.</div>
+        : <ol className="space-y-3">{latestCatches.map((entry) => (
+          <li key={entry.id} className="overflow-hidden rounded-2xl border border-slate-800 bg-slate-900">
+            {entry.photoPath && <img src={entry.photoPath} alt={`Captura de ${entry.species}`} className="max-h-80 w-full object-cover" />}
+            <div className="flex items-center gap-3 p-3">
+              {entry.avatarPath ? <img src={entry.avatarPath} alt="" className="h-10 w-10 rounded-full object-cover" /> : <div className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-800 font-bold text-slate-400">{entry.displayName.slice(0,1).toUpperCase()}</div>}
+              <div className="min-w-0 flex-1"><p className="font-semibold text-white">{entry.species}{entry.weightKg != null ? ` · ${formatWeight(entry.weightKg)}` : ''}{entry.lengthCm != null ? ` · ${entry.lengthCm} cm` : ''}</p><p className="truncate text-xs text-slate-400">{entry.displayName}{entry.userId === currentUserId ? ' · Tú' : ''} · {new Date(entry.caughtAt ?? entry.createdAt).toLocaleDateString('es-ES')}</p></div>
+            </div>
+          </li>))}</ol>
+      ) : (<>
       <div className="grid grid-cols-3 gap-2" role="tablist" aria-label="Tipo de ranking">
         {TABS.map(({ id, label, icon: Icon }) => (
           <button
@@ -130,6 +153,7 @@ export function RankingScreen({ entries, currentUserId, loading, error, onRetry 
           })}
         </ol>
       )}
+      </>)}
     </section>
   );
 }

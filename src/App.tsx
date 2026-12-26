@@ -26,6 +26,7 @@ import { isUuid } from './lib/catch-validation';
 import { getCatchPhotoPath } from './lib/catch-photo';
 import { resolveCatchConditions } from './lib/catch-conditions';
 import { rankingRowToEntry, type RankingEntry, type RankingRow } from './lib/ranking';
+import { latestCatchRowToEntry, sortLatestCatches, type LatestCatch, type LatestCatchRow } from './lib/latest-catches';
 import { getNextSelectedSpotId, getSpotCatchCount, getSpotDeletionBlockMessage } from './lib/spot-deletion';
 import {
   getForecastDayKeys,
@@ -211,6 +212,9 @@ export default function App() {
   const [rankingLoading, setRankingLoading] = useState(false);
   const [rankingError, setRankingError] = useState('');
   const [rankingReloadKey, setRankingReloadKey] = useState(0);
+  const [latestCatches, setLatestCatches] = useState<LatestCatch[]>([]);
+  const [latestLoading, setLatestLoading] = useState(false);
+  const [latestError, setLatestError] = useState('');
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [profileLoading, setProfileLoading] = useState(false);
   const [profileError, setProfileError] = useState('');
@@ -445,6 +449,8 @@ export default function App() {
     let cancelled = false;
     setRankingLoading(true);
     setRankingError('');
+    setLatestLoading(true);
+    setLatestError('');
 
     supabase.rpc('get_catch_ranking').then(async ({ data, error: rankingRpcError }) => {
       if (cancelled) return;
@@ -462,6 +468,23 @@ export default function App() {
         if (!cancelled) setRankingEntries(entries);
       }
       setRankingLoading(false);
+    });
+
+    supabase.rpc('get_latest_catches', { max_rows: 50 }).then(async ({ data, error: latestRpcError }) => {
+      if (cancelled) return;
+      if (latestRpcError) {
+        console.error('Error cargando últimas capturas:', latestRpcError);
+        setLatestCatches([]);
+        setLatestError('No se pudieron cargar las últimas capturas. Comprueba que la migración de Supabase está aplicada.');
+      } else {
+        const entries = sortLatestCatches(((data ?? []) as LatestCatchRow[]).map(latestCatchRowToEntry));
+        await Promise.all(entries.map(async (entry) => {
+          if (entry.avatarPath) { const { data: signed } = await supabase.storage.from('profile-avatars').createSignedUrl(entry.avatarPath, 3600); entry.avatarPath = signed?.signedUrl ?? null; }
+          if (entry.photoPath) { const { data: signed } = await supabase.storage.from('catch-photos').createSignedUrl(entry.photoPath, 3600); entry.photoPath = signed?.signedUrl ?? null; }
+        }));
+        if (!cancelled) setLatestCatches(entries);
+      }
+      if (!cancelled) setLatestLoading(false);
     });
 
     return () => {
@@ -981,6 +1004,9 @@ export default function App() {
             loading={rankingLoading}
             error={rankingError}
             onRetry={() => setRankingReloadKey((key) => key + 1)}
+            latestCatches={latestCatches}
+            latestLoading={latestLoading}
+            latestError={latestError}
           />
         )}
       </main>
