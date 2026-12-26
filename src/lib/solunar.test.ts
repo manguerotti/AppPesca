@@ -3,14 +3,16 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const sunCalcMocks = vi.hoisted(() => ({
   getTimes: vi.fn(),
   getMoonIllumination: vi.fn(),
+  getMoonTimes: vi.fn(),
 }));
 
 vi.mock('suncalc', () => ({
   getTimes: sunCalcMocks.getTimes,
   getMoonIllumination: sunCalcMocks.getMoonIllumination,
+  getMoonTimes: sunCalcMocks.getMoonTimes,
 }));
 
-import { getMoonPhaseName, getSolunarData } from './solunar';
+import { getMoonPhaseName, getMoonPhaseScore, getSolunarData } from './solunar';
 
 const sunrise = new Date('2026-04-11T05:30:00.000Z');
 const sunset = new Date('2026-04-11T18:45:00.000Z');
@@ -46,6 +48,10 @@ describe('getSolunarData', () => {
     vi.clearAllMocks();
     sunCalcMocks.getTimes.mockReturnValue({ sunrise, sunset });
     sunCalcMocks.getMoonIllumination.mockReturnValue({ phase: 0.5, fraction: 1, angle: 0 });
+    sunCalcMocks.getMoonTimes.mockReturnValue({
+      rise: new Date('2026-04-11T17:00:00.000Z'),
+      set: new Date('2026-04-11T05:00:00.000Z'),
+    });
   });
 
   it('returns sunrise, sunset, moon phase and golden-hour major periods', () => {
@@ -58,6 +64,9 @@ describe('getSolunarData', () => {
     expect(result.sunset).toBe(sunset);
     expect(result.moonPhase).toBe(0.5);
     expect(result.moonPhaseName).toBe('Luna llena');
+    expect(result.moonIllumination).toBe(1);
+    expect(result.moonrise).toEqual(new Date('2026-04-11T17:00:00.000Z'));
+    expect(result.moonset).toEqual(new Date('2026-04-11T05:00:00.000Z'));
     expect(result.majorPeriods).toEqual([
       {
         start: new Date('2026-04-11T05:00:00.000Z'),
@@ -106,5 +115,15 @@ describe('getSolunarData', () => {
 
     expect(result.majorPeriods).toEqual([]);
     expect(result.moonPhaseName).toBe('Luna nueva');
+  });
+});
+
+
+describe('getMoonPhaseScore', () => {
+  it('is capped at two points and lowest at quarters', () => {
+    expect(getMoonPhaseScore(0)).toBe(2);
+    expect(getMoonPhaseScore(0.5)).toBe(2);
+    expect(getMoonPhaseScore(0.25)).toBeCloseTo(0);
+    expect(getMoonPhaseScore(0.75)).toBeCloseTo(0);
   });
 });

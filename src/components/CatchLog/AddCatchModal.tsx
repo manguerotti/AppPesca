@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Camera, ImagePlus, X } from 'lucide-react';
 import type { CatchLog, ForecastHour, Spot } from '../../types/fishing';
 import { getLocalDateKey, isCatchDateValid } from '../../lib/catch-date';
+import { getMoonData } from '../../lib/solunar';
 
 interface AddCatchModalProps {
   spots: Spot[];
@@ -76,6 +77,7 @@ export function AddCatchModal({ spots, defaultSpotId, currentConditions, initial
 
     setSaving(true);
     const isToday = caughtAt === getLocalDateKey();
+    const moon = getMoonData(new Date(`${caughtAt}T12:00:00`));
     try {
       await onSave({
         id: initialCatch?.id ?? crypto.randomUUID(),
@@ -94,6 +96,9 @@ export function AddCatchModal({ spots, defaultSpotId, currentConditions, initial
           windSpeed: currentConditions.windSpeed,
           windDirection: currentConditions.windDirection,
           pressure: currentConditions.pressure,
+          moonPhase: moon.moonPhase,
+          moonIllumination: moon.moonIllumination,
+          moonPhaseName: moon.moonPhaseName,
         } : {
           tideState: null,
           waveHeight: null,
@@ -101,6 +106,9 @@ export function AddCatchModal({ spots, defaultSpotId, currentConditions, initial
           windSpeed: 0,
           windDirection: 0,
           pressure: 0,
+          moonPhase: moon.moonPhase,
+          moonIllumination: moon.moonIllumination,
+          moonPhaseName: moon.moonPhaseName,
         },
       }, photo, removeExistingPhoto);
       onClose();

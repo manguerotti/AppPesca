@@ -37,7 +37,9 @@ const score: FishingScore = {
   windRelation: 'cross-shore',
   pressureTrend: 'falling',
   safetyWarning: null,
-  breakdown: { wind: 22, swell: 18, pressure: 20, tide: 12 },
+  confidence: 100,
+  reasons: ['Viento favorable'],
+  breakdown: { wind: 22, swell: 18, pressure: 12, tide: 12, light: 8 },
 };
 
 describe('FishingDashboard', () => {
@@ -99,5 +101,28 @@ describe('FishingDashboard', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Actualizando índice...');
     expect(screen.queryByText('72')).not.toBeInTheDocument();
     expect(screen.getByText('De lado (cross-shore)')).toBeInTheDocument();
+  });
+
+  it('shows moon phase, illumination and sun/moon times', () => {
+    render(
+      <FishingDashboard
+        spot={spot}
+        current={current}
+        score={score}
+        solunar={{
+          sunrise: new Date('2026-04-11T07:00:00'),
+          sunset: new Date('2026-04-11T20:30:00'),
+          moonrise: new Date('2026-04-11T19:00:00'),
+          moonset: new Date('2026-04-11T06:00:00'),
+          moonPhase: 0.5,
+          moonIllumination: 0.98,
+          moonPhaseName: 'Luna llena',
+          majorPeriods: [],
+        }}
+      />
+    );
+    expect(screen.getByText(/Luna llena · 98% iluminada/)).toBeInTheDocument();
+    expect(screen.getByText(/Amanecer/)).toBeInTheDocument();
+    expect(screen.getByText(/Salida Luna/)).toBeInTheDocument();
   });
 });
