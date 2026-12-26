@@ -119,7 +119,7 @@ describe('CatchFeed', () => {
     expect(screen.getByText('Samil · por Ana')).toBeInTheDocument();
   });
 
-  it('shows signed photos, edits and deletes an owned catch after confirmation', async () => {
+  it('loads signed photo only on tap, edits and deletes an owned catch after confirmation', async () => {
     const user = userEvent.setup();
     const onDeleteCatch = vi.fn().mockResolvedValue(undefined);
     const onEditCatch = vi.fn();
@@ -139,6 +139,8 @@ describe('CatchFeed', () => {
       />
     );
 
+    expect(storageMocks.createSignedUrl).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: 'Ver foto' }));
     expect(await screen.findByAltText('Captura de Lubina')).toHaveAttribute(
       'src',
       'https://example.test/lubina.jpg'
