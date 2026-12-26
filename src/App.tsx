@@ -1010,6 +1010,7 @@ export default function App() {
             latestCatches={latestCatches}
             latestLoading={latestLoading}
             latestError={latestError}
+            currentDisplayName={profile?.displayName ?? 'Anónimo'}
           />
         )}
       </main>

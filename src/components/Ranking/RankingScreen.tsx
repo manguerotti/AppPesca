@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Fish, Image, Loader2, Scale, Trophy } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { CatchSocial } from './CatchSocial';
 import type { LatestCatch } from '../../lib/latest-catches';
 import {
   formatWeight,
@@ -18,6 +19,7 @@ interface RankingScreenProps {
   latestCatches?: LatestCatch[];
   latestLoading?: boolean;
   latestError?: string;
+  currentDisplayName?: string;
 }
 
 const TABS: { id: RankingTab; label: string; icon: typeof Fish }[] = [
@@ -40,7 +42,7 @@ function secondaryValue(entry: RankingEntry, tab: RankingTab): string {
   return entry.biggestSpecies ? `Especie: ${entry.biggestSpecies}` : 'Sin captura con peso';
 }
 
-export function RankingScreen({ entries, currentUserId, loading, error, onRetry, latestCatches = [], latestLoading = false, latestError = '' }: RankingScreenProps) {
+export function RankingScreen({ entries, currentUserId, loading, error, onRetry, latestCatches = [], latestLoading = false, latestError = '', currentDisplayName = 'Anónimo' }: RankingScreenProps) {
   const [view, setView] = useState<'ranking' | 'latest'>('ranking');
   const [tab, setTab] = useState<RankingTab>('catches');
   const [photoUrls, setPhotoUrls] = useState<Record<string,string>>({});
@@ -75,6 +77,7 @@ export function RankingScreen({ entries, currentUserId, loading, error, onRetry,
               {entry.avatarPath ? <img src={entry.avatarPath} alt="" className="h-10 w-10 rounded-full object-cover" /> : <div className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-800 font-bold text-slate-400">{entry.displayName.slice(0,1).toUpperCase()}</div>}
               <div className="min-w-0 flex-1"><p className="font-semibold text-white">{entry.species}{entry.weightKg != null ? ` · ${formatWeight(entry.weightKg)}` : ''}{entry.lengthCm != null ? ` · ${entry.lengthCm} cm` : ''}</p><p className="truncate text-xs text-slate-400">{entry.displayName}{entry.userId === currentUserId ? ' · Tú' : ''} · {new Date(entry.caughtAt ?? entry.createdAt).toLocaleDateString('es-ES')}</p></div>
             </div>
+            <CatchSocial catchId={entry.id} currentUserId={currentUserId} currentDisplayName={currentDisplayName} />
           </li>))}</ol>
       ) : (<>
       <div className="grid grid-cols-3 gap-2" role="tablist" aria-label="Tipo de ranking">
