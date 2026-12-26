@@ -2,6 +2,12 @@
 
 Historial de versiones en lenguaje para usuarios. Estas notas se pueden copiar tal cual para compartirlas, por ejemplo en WhatsApp.
 
+## [1.6.0] - 2026-12-26
+
+- 🏆 En Ranking ahora puedes ver las últimas capturas de todos los usuarios.
+- 📸 Las fotos se cargan solo al pulsar «Ver foto», para ahorrar datos.
+- 🗜️ Las fotos nuevas se comprimen antes de subirlas.
+
 ## [1.5.0] - 2026-12-26
 
 - 🕐 La previsión por horas ahora está arriba y cada hora muestra su índice de pesca en un círculo.
