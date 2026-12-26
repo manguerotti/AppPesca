@@ -3,6 +3,7 @@ import { Fish, Image, Loader2, Plus, Pencil, Share2, Trash2, Wind, Waves, X } fr
 import type { CatchLog, Spot } from '../../types/fishing';
 import { supabase } from '../../lib/supabase';
 import { ShareCatchModal } from './ShareCatchModal';
+import { CatchSocial } from '../Ranking/CatchSocial';
 
 interface CatchFeedProps {
   catches: CatchLog[];
@@ -11,9 +12,10 @@ interface CatchFeedProps {
   onOpenAddCatch: () => void;
   onDeleteCatch: (catchId: string) => Promise<void>;
   onEditCatch: (catchItem: CatchLog) => void;
+  currentDisplayName?: string;
 }
 
-export function CatchFeed({ catches, spots, currentUserId, onOpenAddCatch, onDeleteCatch, onEditCatch }: CatchFeedProps) {
+export function CatchFeed({ catches, spots, currentUserId, onOpenAddCatch, onDeleteCatch, onEditCatch, currentDisplayName = 'Anónimo' }: CatchFeedProps) {
   const [confirming, setConfirming] = useState<CatchLog>();
   const [sharing, setSharing] = useState<CatchLog>();
   const [photoUrls, setPhotoUrls] = useState<Record<string, string>>({});
@@ -98,6 +100,7 @@ export function CatchFeed({ catches, spots, currentUserId, onOpenAddCatch, onDel
                   </div>
                 ) : <p className="mt-3 text-[11px] text-slate-500">Sin condiciones meteorológicas actuales</p>}
               </div>
+              <CatchSocial catchId={item.id} currentUserId={currentUserId} currentDisplayName={currentDisplayName} />
             </article>
           ))}
         </div>
