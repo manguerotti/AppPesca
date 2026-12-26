@@ -32,24 +32,6 @@ export interface MeteoGaliciaResponse {
   mareas: MeteoGaliciaPort[];
 }
 
-/** Coordenadas de los puertos de MeteoGalicia (idPorto -> nombre y coords) */
-export const PORTS: Array<{ id: number; name: string; lat: number; lon: number }> = [
-  { id: 1, name: 'A Coruña', lat: 43.35, lon: -8.383333 },
-  { id: 3, name: 'Vigo', lat: 42.233334, lon: -8.716667 },
-  { id: 4, name: 'Vilagarcía', lat: 42.583332, lon: -8.766667 },
-  { id: 6, name: 'Ría de Foz', lat: 43.566666, lon: -7.233333 },
-  { id: 7, name: 'Corcubión', lat: 42.95, lon: -9.2 },
-  { id: 8, name: 'Ría de Camariñas', lat: 43.13333, lon: -9.183333 },
-  { id: 9, name: 'Ría de Corme', lat: 43.233334, lon: -9.0 },
-  { id: 10, name: 'A Guarda', lat: 41.9, lon: -8.883333 },
-  { id: 11, name: 'Ribeira', lat: 42.55, lon: -8.983333 },
-  { id: 12, name: 'Muros', lat: 42.766666, lon: -9.05 },
-  { id: 13, name: 'Pontevedra', lat: 42.433334, lon: -8.65 },
-  { id: 14, name: 'Ferrol Porto Exterior', lat: 43.462776, lon: -8.325556 },
-  { id: 15, name: 'Marín', lat: 42.406113, lon: -8.691111 },
-  { id: 16, name: 'Ferrol', lat: 43.476112, lon: -8.248333 },
-];
-
 function haversineKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
   const toRad = (x: number) => (x * Math.PI) / 180;
   const R = 6371;
