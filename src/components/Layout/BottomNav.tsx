@@ -26,13 +26,13 @@ export function BottomNav({ activeTab, onChangeTab }: BottomNavProps) {
               key={id}
               type="button"
               onClick={() => onChangeTab(id)}
-              className={`flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-full px-1 py-2 text-[11px] font-medium transition ${
+              className={`flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-full px-1 py-2 text-[11px] font-medium transition-all duration-300 ease-out active:scale-95 ${
                 isActive
                   ? 'bg-sky-500 text-white shadow-lg shadow-sky-950/40'
                   : 'text-slate-400 hover:bg-slate-800/80 hover:text-slate-100'
               }`}
             >
-              <Icon className="h-5 w-5" />
+              <Icon className={`h-5 w-5 transition-transform duration-300 ${isActive ? 'scale-110' : 'scale-100'}`} />
               <span className="max-w-full truncate">{label}</span>
             </button>
           );
