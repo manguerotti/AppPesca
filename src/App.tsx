@@ -24,6 +24,7 @@ import { BottomNav, type AppTab } from './components/Layout/BottomNav';
 import type { CatchLog, Spot, SpotType } from './types/fishing';
 import { isUuid } from './lib/catch-validation';
 import { getCatchPhotoPath } from './lib/catch-photo';
+import { compressImage } from './lib/image-compression';
 import { resolveCatchConditions } from './lib/catch-conditions';
 import { rankingRowToEntry, type RankingEntry, type RankingRow } from './lib/ranking';
 import { latestCatchRowToEntry, sortLatestCatches, type LatestCatch, type LatestCatchRow } from './lib/latest-catches';
@@ -638,7 +639,8 @@ export default function App() {
     setSpots((prev) => prev.filter((item) => item.id !== spot.id));
   };
 
-  const handleAddCatch = async (entry: CatchLog, photo?: File) => {
+  const handleAddCatch = async (entry: CatchLog, originalPhoto?: File) => {
+    const photo = originalPhoto ? await compressImage(originalPhoto) : undefined;
     if (!userId) throw new Error('Inicia sesión para registrar una captura.');
     if (!isUuid(entry.spotId)) {
       throw new Error('El lugar seleccionado no tiene un identificador válido. Recarga la aplicación e inténtalo de nuevo.');
@@ -668,7 +670,8 @@ export default function App() {
     setCatches((prev) => [entryToSave, ...prev]);
   };
 
-  const handleUpdateCatch = async (entry: CatchLog, photo?: File, removeExistingPhoto = false) => {
+  const handleUpdateCatch = async (entry: CatchLog, originalPhoto?: File, removeExistingPhoto = false) => {
+    const photo = originalPhoto ? await compressImage(originalPhoto) : undefined;
     if (!userId) throw new Error('Inicia sesión para editar una captura.');
     if (!isUuid(entry.spotId)) throw new Error('El lugar seleccionado no tiene un identificador válido.');
 
@@ -744,7 +747,8 @@ export default function App() {
     setCatches((prev) => prev.filter((entry) => entry.id !== catchId));
   };
 
-  const handleSaveProfile = async (displayName: string, avatar?: File, removeAvatar = false) => {
+  const handleSaveProfile = async (displayName: string, originalAvatar?: File, removeAvatar = false) => {
+    const avatar = originalAvatar ? await compressImage(originalAvatar, 512, 0.85) : undefined;
     if (!userId) throw new Error('Inicia sesión para guardar tu perfil.');
     let avatarPath = removeAvatar ? null : profile?.avatarPath ?? null;
     let uploadedPath: string | null = null;
