@@ -190,12 +190,6 @@ function catchLogToSupabase(entry: CatchLog, userId: string): Omit<CatchRow, 'cr
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<AppTab>('dashboard');
-  const [tabSlideDirection, setTabSlideDirection] = useState<'left' | 'right'>('right');
-  const handleBottomTabChange = (tab: AppTab) => {
-    const order: AppTab[] = ['dashboard', 'map', 'catches', 'ranking', 'stats'];
-    setTabSlideDirection(order.indexOf(tab) >= order.indexOf(activeTab) ? 'right' : 'left');
-    setActiveTab(tab);
-  };
 
   const [spots, setSpots] = useState<Spot[]>(DEFAULT_SPOTS);
   const [catches, setCatches] = useState<CatchLog[]>([]);
@@ -803,7 +797,7 @@ export default function App() {
         </div>
       </header>
 
-      <main key={activeTab} className={`tab-panel-enter-${tabSlideDirection} mx-auto max-w-2xl space-y-4 px-4 pt-4`}>
+      <main key={activeTab} className="tab-panel-enter mx-auto max-w-2xl space-y-4 px-4 pt-4">
         {loading && userId === '' && (
           <div className="flex items-center justify-center gap-2 rounded-2xl border border-slate-800 bg-slate-900/70 p-8 text-sm text-slate-400">
             <Loader2 className="h-4 w-4 animate-spin text-sky-400" />
@@ -972,7 +966,7 @@ export default function App() {
         )}
       </main>
 
-      <BottomNav activeTab={activeTab} onChangeTab={handleBottomTabChange} />
+      <BottomNav activeTab={activeTab} onChangeTab={setActiveTab} />
 
       {isAuthOpen && <AuthModal onClose={() => setIsAuthOpen(false)} />}
 
