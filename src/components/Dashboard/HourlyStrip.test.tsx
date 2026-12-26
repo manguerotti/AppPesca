@@ -75,3 +75,19 @@ describe('HourlyStrip', () => {
     expect(screen.getByRole('button')).toHaveTextContent('--m');
   });
 });
+
+describe('HourlyStrip score circles', () => {
+  it('shows a circular index for each hour', () => {
+    const hours = [hour(10), hour(11)];
+    render(
+      <HourlyStrip
+        hours={hours}
+        selectedTime={hours[0].time}
+        onSelectHour={vi.fn()}
+        scoresByTime={{ [hours[0].time]: 78, [hours[1].time]: 42 }}
+      />
+    );
+    expect(screen.getByRole('img', { name: 'Índice 78 de 100' })).toHaveTextContent('78');
+    expect(screen.getByRole('img', { name: 'Índice 42 de 100' })).toHaveTextContent('42');
+  });
+});
