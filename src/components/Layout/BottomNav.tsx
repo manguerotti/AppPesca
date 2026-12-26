@@ -1,6 +1,6 @@
-import { Compass, Map as MapIcon, Fish } from 'lucide-react';
+import { Compass, Map as MapIcon, Fish, Trophy } from 'lucide-react';
 
-export type AppTab = 'dashboard' | 'map' | 'catches';
+export type AppTab = 'dashboard' | 'map' | 'catches' | 'ranking';
 
 interface BottomNavProps {
   activeTab: AppTab;
@@ -11,6 +11,7 @@ const ITEMS: { id: AppTab; label: string; icon: typeof Compass }[] = [
   { id: 'dashboard', label: 'Hoy', icon: Compass },
   { id: 'map', label: 'Mapa', icon: MapIcon },
   { id: 'catches', label: 'Capturas', icon: Fish },
+  { id: 'ranking', label: 'Ranking', icon: Trophy },
 ];
 
 export function BottomNav({ activeTab, onChangeTab }: BottomNavProps) {
@@ -24,7 +25,7 @@ export function BottomNav({ activeTab, onChangeTab }: BottomNavProps) {
               key={id}
               type="button"
               onClick={() => onChangeTab(id)}
-              className={`flex flex-col items-center gap-1 px-4 py-1 text-xs font-medium transition ${
+              className={`flex flex-col items-center gap-1 px-3 py-1 text-xs font-medium transition ${
                 isActive ? 'text-sky-400' : 'text-slate-400 hover:text-slate-200'
               }`}
             >
