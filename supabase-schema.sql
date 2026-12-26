@@ -329,7 +329,7 @@ as $$
     c.created_at
   from public.catches c
   left join public.profiles p on p.user_id = c.user_id
-  order by c.created_at desc
+  order by c.caught_at desc nulls last, c.created_at desc
   limit least(greatest(max_rows, 1), 100);
 $$;
 
