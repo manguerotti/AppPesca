@@ -17,7 +17,7 @@ const ITEMS: { id: AppTab; label: string; icon: typeof Compass }[] = [
 
 export function BottomNav({ activeTab, onChangeTab }: BottomNavProps) {
   return (
-    <nav aria-label="Navegación principal" className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-[1500] mx-auto max-w-2xl rounded-full border border-slate-700/70 bg-slate-950/85 shadow-2xl shadow-black/50 backdrop-blur-xl">
+    <nav aria-label="Navegación principal" className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-[1500] mx-auto max-w-2xl rounded-full border border-slate-700/70 bg-slate-950/65 shadow-2xl shadow-black/50 backdrop-blur-2xl">
       <div className="flex items-center justify-around gap-1 p-1.5">
         {ITEMS.map(({ id, label, icon: Icon }) => {
           const isActive = activeTab === id;
