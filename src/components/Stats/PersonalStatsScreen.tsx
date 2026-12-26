@@ -131,6 +131,27 @@ export function PersonalStatsScreen({ catches, spots }: PersonalStatsScreenProps
         </Section>
       </div>
 
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Section title="Por índice de pesca" icon={BarChart3}>
+          <BarList groups={stats.byFishingScore} />
+        </Section>
+        <Section title="Por coeficiente de marea" icon={Waves}>
+          <BarList groups={stats.byTideCoefficient} />
+        </Section>
+        <Section title="Por viento" icon={Waves}>
+          <BarList groups={stats.byWind} />
+        </Section>
+        <Section title="Por oleaje" icon={Waves}>
+          <BarList groups={stats.byWave} />
+        </Section>
+        <Section title="Por presión" icon={Scale}>
+          <BarList groups={stats.byPressureTrend} />
+        </Section>
+        <Section title="Por luz del día" icon={Moon}>
+          <BarList groups={stats.byLight} />
+        </Section>
+      </div>
+
       <p className="flex items-start gap-2 text-xs text-slate-500">
         <Scale className="mt-0.5 h-4 w-4 shrink-0" />
         Las capturas antiguas o incompletas se cuentan en los totales, pero no inventan peso, marea ni fase lunar.

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Camera, ImagePlus, X } from 'lucide-react';
 import type { CatchLog, ForecastHour, Spot } from '../../types/fishing';
 import { getLocalDateKey, isCatchDateValid } from '../../lib/catch-date';
-import { getMoonData } from '../../lib/solunar';
+import { buildMoonOnlyConditions } from '../../lib/catch-conditions';
 
 interface AddCatchModalProps {
   spots: Spot[];
@@ -17,13 +17,21 @@ interface AddCatchModalProps {
 const MAX_PHOTO_SIZE = 5 * 1024 * 1024;
 const ALLOWED_PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
-export function AddCatchModal({ spots, defaultSpotId, currentConditions, initialCatch, initialPhotoUrl, onClose, onSave }: AddCatchModalProps) {
+export function AddCatchModal({ spots, defaultSpotId, currentConditions: _currentConditions, initialCatch, initialPhotoUrl, onClose, onSave }: AddCatchModalProps) {
   const [spotId, setSpotId] = useState(initialCatch?.spotId ?? defaultSpotId);
   const [author, setAuthor] = useState(initialCatch?.author === 'Anónimo' ? '' : initialCatch?.author ?? '');
   const [species, setSpecies] = useState(initialCatch?.species ?? '');
   const [weightKg, setWeightKg] = useState(initialCatch?.weightKg?.toString() ?? '');
   const [baitOrLure, setBaitOrLure] = useState(initialCatch?.baitOrLure ?? '');
   const [caughtAt, setCaughtAt] = useState(initialCatch?.caughtAt ?? getLocalDateKey());
+  const [caughtTime, setCaughtTime] = useState(() => {
+    if (initialCatch?.conditions?.capturedAt) {
+      const date = new Date(initialCatch.conditions.capturedAt);
+      return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+    }
+    const now = new Date();
+    return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+  });
   const [photo, setPhoto] = useState<File>();
   const [previewUrl, setPreviewUrl] = useState<string | undefined>(initialPhotoUrl);
   const [existingPhoto, setExistingPhoto] = useState(initialCatch?.photoUrl);
@@ -75,9 +83,13 @@ export function AddCatchModal({ spots, defaultSpotId, currentConditions, initial
       return;
     }
 
+    const capturedAt = new Date(`${caughtAt}T${caughtTime || '12:00'}:00`);
+    if (capturedAt > new Date()) {
+      setSaveError('La fecha y hora de captura no pueden ser futuras.');
+      return;
+    }
     setSaving(true);
-    const isToday = caughtAt === getLocalDateKey();
-    const moon = getMoonData(new Date(`${caughtAt}T12:00:00`));
+    const selectedSpot = spots.find((spot) => spot.id === spotId);
     try {
       await onSave({
         id: initialCatch?.id ?? crypto.randomUUID(),
@@ -89,27 +101,13 @@ export function AddCatchModal({ spots, defaultSpotId, currentConditions, initial
         caughtAt,
         photoUrl: initialCatch?.photoUrl,
         createdAt: initialCatch?.createdAt ?? new Date().toISOString(),
-        conditions: isToday ? {
-          tideState: currentConditions.tideState,
-          waveHeight: currentConditions.waveHeight,
-          wavePeriod: currentConditions.wavePeriod,
-          windSpeed: currentConditions.windSpeed,
-          windDirection: currentConditions.windDirection,
-          pressure: currentConditions.pressure,
-          moonPhase: moon.moonPhase,
-          moonIllumination: moon.moonIllumination,
-          moonPhaseName: moon.moonPhaseName,
-        } : {
-          tideState: null,
-          waveHeight: null,
-          wavePeriod: null,
-          windSpeed: 0,
-          windDirection: 0,
-          pressure: 0,
-          moonPhase: moon.moonPhase,
-          moonIllumination: moon.moonIllumination,
-          moonPhaseName: moon.moonPhaseName,
-        },
+        conditions: selectedSpot
+          ? buildMoonOnlyConditions(selectedSpot, capturedAt)
+          : initialCatch?.conditions ?? {
+              tideState: null, waveHeight: null, wavePeriod: null,
+              windSpeed: 0, windDirection: 0, pressure: 0,
+              capturedAt: capturedAt.toISOString(), conditionsSource: 'moon-only',
+            },
       }, photo, removeExistingPhoto);
       onClose();
     } catch (error) {
@@ -133,9 +131,14 @@ export function AddCatchModal({ spots, defaultSpotId, currentConditions, initial
           </select>
         </label>
 
-        <label className="block text-xs text-slate-400">Fecha de la captura
-          <input type="date" required max={getLocalDateKey()} value={caughtAt} onChange={(e) => setCaughtAt(e.target.value)} className="mt-1 w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-white" />
-        </label>
+        <div className="grid grid-cols-2 gap-3">
+          <label className="block text-xs text-slate-400">Fecha de la captura
+            <input type="date" required max={getLocalDateKey()} value={caughtAt} onChange={(e) => setCaughtAt(e.target.value)} className="mt-1 w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-white" />
+          </label>
+          <label className="block text-xs text-slate-400">Hora
+            <input type="time" required value={caughtTime} onChange={(e) => setCaughtTime(e.target.value)} className="mt-1 w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-white" />
+          </label>
+        </div>
 
         <input type="text" required placeholder="Especie (ej. Lubina, Sargo, Dorada)" value={species} onChange={(e) => setSpecies(e.target.value)} className="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-white outline-none focus:border-sky-500" />
 
@@ -168,11 +171,9 @@ export function AddCatchModal({ spots, defaultSpotId, currentConditions, initial
           {photoError && <p role="alert" className="text-xs text-rose-400">{photoError}</p>}
         </div>
 
-        {caughtAt === getLocalDateKey() ? (
-          <p className="text-[11px] text-slate-400">Se guardará la meteo actual: {currentConditions.windSpeed.toFixed(0)} km/h, {currentConditions.waveHeight?.toFixed(1) ?? '--'} m de ola y {currentConditions.pressure.toFixed(0)} hPa.</p>
-        ) : (
-          <p className="text-[11px] text-amber-300">Esta captura es de otro día. No se atribuirán condiciones meteorológicas actuales.</p>
-        )}
+        <p className="text-[11px] text-slate-400">
+          Se guardarán las condiciones del spot, fecha y hora elegidos cuando estén dentro del rango de previsión; si es una captura antigua, solo Luna y luz calculables.
+        </p>
         {saveError && <p role="alert" className="text-xs text-rose-400">{saveError}</p>}
 
         <button type="submit" disabled={saving} className="w-full rounded-xl bg-emerald-500 py-2.5 font-semibold text-slate-950 hover:bg-emerald-400 disabled:opacity-60">
