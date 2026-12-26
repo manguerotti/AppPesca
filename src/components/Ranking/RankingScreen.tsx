@@ -108,6 +108,13 @@ export function RankingScreen({ entries, currentUserId, loading, error, onRetry 
                 <div className="w-10 shrink-0 text-center text-lg font-bold text-slate-200">
                   {MEDALS[index] ?? `${index + 1}.`}
                 </div>
+                {entry.avatarPath ? (
+                  <img src={entry.avatarPath} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" />
+                ) : (
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-800 font-bold text-slate-400">
+                    {entry.displayName.slice(0, 1).toUpperCase()}
+                  </div>
+                )}
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-semibold text-white">
                     {entry.displayName}

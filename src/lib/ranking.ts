@@ -7,6 +7,7 @@ export interface RankingEntry {
   totalWeightKg: number;
   biggestWeightKg: number | null;
   biggestSpecies: string | null;
+  avatarPath?: string | null;
 }
 
 export interface RankingRow {
@@ -16,6 +17,7 @@ export interface RankingRow {
   total_weight_kg: number | string | null;
   biggest_weight_kg: number | string | null;
   biggest_species: string | null;
+  avatar_path?: string | null;
 }
 
 export function rankingRowToEntry(row: RankingRow): RankingEntry {
@@ -26,6 +28,7 @@ export function rankingRowToEntry(row: RankingRow): RankingEntry {
     totalWeightKg: Number(row.total_weight_kg) || 0,
     biggestWeightKg: row.biggest_weight_kg === null ? null : Number(row.biggest_weight_kg),
     biggestSpecies: row.biggest_species,
+    avatarPath: row.avatar_path ?? null,
   };
 }
 

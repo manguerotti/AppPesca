@@ -14,6 +14,8 @@ import { AddSpotModal } from './components/Map/AddSpotModal';
 import { CatchFeed } from './components/CatchLog/CatchFeed';
 import { RankingScreen } from './components/Ranking/RankingScreen';
 import { PersonalStatsScreen } from './components/Stats/PersonalStatsScreen';
+import { ProfileScreen } from './components/Profile/ProfileScreen';
+import { getAvatarPath, profileRowToProfile, type ProfileRow, type UserProfile } from './lib/profile';
 import { AddCatchModal } from './components/CatchLog/AddCatchModal';
 import { AuthModal } from './components/Auth/AuthModal';
 import { BottomNav, type AppTab } from './components/Layout/BottomNav';
@@ -206,6 +208,9 @@ export default function App() {
   const [rankingLoading, setRankingLoading] = useState(false);
   const [rankingError, setRankingError] = useState('');
   const [rankingReloadKey, setRankingReloadKey] = useState(0);
+  const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [profileLoading, setProfileLoading] = useState(false);
+  const [profileError, setProfileError] = useState('');
 
   // Cargar datos de Supabase al montar y cuando cambie el usuario
   useEffect(() => {
@@ -408,19 +413,50 @@ export default function App() {
 
 
   useEffect(() => {
+    if (!userId || activeTab !== 'profile') return;
+    let cancelled = false;
+    setProfileLoading(true);
+    setProfileError('');
+    supabase.from('profiles').select('*').eq('user_id', userId).maybeSingle().then(async ({ data, error }) => {
+      if (cancelled) return;
+      if (error) {
+        setProfileError('No se pudo cargar el perfil. Comprueba que la migración de Supabase está aplicada.');
+        setProfile(null);
+      } else if (data) {
+        const loaded = profileRowToProfile(data as ProfileRow);
+        if (loaded.avatarPath) {
+          const { data: signed } = await supabase.storage.from('profile-avatars').createSignedUrl(loaded.avatarPath, 3600);
+          loaded.avatarUrl = signed?.signedUrl ?? null;
+        }
+        if (!cancelled) setProfile(loaded);
+      } else {
+        setProfile({ userId, displayName: 'Anónimo', avatarPath: null, avatarUrl: null });
+      }
+      if (!cancelled) setProfileLoading(false);
+    });
+    return () => { cancelled = true; };
+  }, [activeTab, userId]);
+
+  useEffect(() => {
     if (!userId || activeTab !== 'ranking') return;
     let cancelled = false;
     setRankingLoading(true);
     setRankingError('');
 
-    supabase.rpc('get_catch_ranking').then(({ data, error: rankingRpcError }) => {
+    supabase.rpc('get_catch_ranking').then(async ({ data, error: rankingRpcError }) => {
       if (cancelled) return;
       if (rankingRpcError) {
         console.error('Error cargando ranking:', rankingRpcError);
         setRankingEntries([]);
         setRankingError('No se pudo cargar el ranking. Comprueba que la migración de Supabase está aplicada.');
       } else {
-        setRankingEntries(((data ?? []) as RankingRow[]).map(rankingRowToEntry));
+        const entries = ((data ?? []) as RankingRow[]).map(rankingRowToEntry);
+        await Promise.all(entries.map(async (entry) => {
+          if (!entry.avatarPath) return;
+          const { data: signed } = await supabase.storage.from('profile-avatars').createSignedUrl(entry.avatarPath, 3600);
+          entry.avatarPath = signed?.signedUrl ?? null;
+        }));
+        if (!cancelled) setRankingEntries(entries);
       }
       setRankingLoading(false);
     });
@@ -652,6 +688,37 @@ export default function App() {
     setCatches((prev) => prev.filter((entry) => entry.id !== catchId));
   };
 
+  const handleSaveProfile = async (displayName: string, avatar?: File, removeAvatar = false) => {
+    if (!userId) throw new Error('Inicia sesión para guardar tu perfil.');
+    let avatarPath = removeAvatar ? null : profile?.avatarPath ?? null;
+    let uploadedPath: string | null = null;
+    if (avatar) {
+      uploadedPath = getAvatarPath(userId, avatar, crypto.randomUUID());
+      const { error: uploadError } = await supabase.storage.from('profile-avatars').upload(uploadedPath, avatar, { upsert: false });
+      if (uploadError) throw new Error(`No se pudo subir el avatar: ${uploadError.message}`);
+      avatarPath = uploadedPath;
+    }
+    const { data, error } = await supabase
+      .from('profiles')
+      .upsert({ user_id: userId, display_name: displayName, avatar_path: avatarPath, updated_at: new Date().toISOString() })
+      .select('*')
+      .single();
+    if (error) {
+      if (uploadedPath) await supabase.storage.from('profile-avatars').remove([uploadedPath]);
+      throw new Error(`No se pudo guardar el perfil: ${error.message}`);
+    }
+    const saved = profileRowToProfile(data as ProfileRow);
+    if (saved.avatarPath) {
+      const { data: signed } = await supabase.storage.from('profile-avatars').createSignedUrl(saved.avatarPath, 3600);
+      saved.avatarUrl = signed?.signedUrl ?? null;
+    }
+    if (profile?.avatarPath && profile.avatarPath !== saved.avatarPath) {
+      await supabase.storage.from('profile-avatars').remove([profile.avatarPath]);
+    }
+    setProfile(saved);
+    setProfileError('');
+  };
+
   const handleSignOut = async () => {
     const { error } = await supabase.auth.signOut();
     if (error) {
@@ -689,13 +756,18 @@ export default function App() {
           </div>
 
           {userId ? (
-            <button
-              type="button"
-              onClick={handleSignOut}
-              className="text-xs text-slate-400 hover:text-white"
-            >
-              Cerrar sesión
-            </button>
+            <div className="flex items-center gap-3">
+              <button type="button" onClick={() => setActiveTab('profile')} className="text-xs font-medium text-sky-300 hover:text-sky-200">
+                Perfil
+              </button>
+              <button
+                type="button"
+                onClick={handleSignOut}
+                className="text-xs text-slate-400 hover:text-white"
+              >
+                Cerrar sesión
+              </button>
+            </div>
           ) : (
             <button
               type="button"
@@ -837,6 +909,10 @@ export default function App() {
 
         {!loading && userId && activeTab === 'stats' && (
           <PersonalStatsScreen catches={catches} spots={spots} />
+        )}
+
+        {!loading && userId && activeTab === 'profile' && (
+          <ProfileScreen profile={profile} loading={profileLoading} error={profileError} onSave={handleSaveProfile} />
         )}
 
         {!loading && userId && activeTab === 'ranking' && (
