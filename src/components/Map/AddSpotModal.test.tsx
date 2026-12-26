@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AddSpotModal } from './AddSpotModal';
@@ -130,5 +130,24 @@ describe('AddSpotModal', () => {
     await user.click(screen.getByRole('button', { name: 'Guardar cambios' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Sin conexión');
     expect(onClose).not.toHaveBeenCalled();
+  });
+});
+
+describe('AddSpotModal orientation compass', () => {
+  it('shows the compass, removes the exact field and saves the fine adjustment', async () => {
+    const user = userEvent.setup();
+    const onSave = vi.fn();
+    render(<AddSpotModal onClose={vi.fn()} onSave={onSave} />);
+
+    expect(screen.getByText('Orientación del spot')).toBeInTheDocument();
+    expect(screen.getByText(/Hacia dónde miras al mar/)).toBeInTheDocument();
+    expect(screen.queryByLabelText(/Orientación exacta/)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Orientación O 270 grados' })).toHaveAttribute('aria-pressed', 'true');
+
+    fireEvent.change(screen.getByLabelText(/Ajuste fino/), { target: { value: '290' } });
+    expect(screen.getByRole('button', { name: 'Orientación O 270 grados' })).toHaveAttribute('aria-pressed', 'true');
+    await user.type(screen.getByPlaceholderText(/Nombre/), 'Samil');
+    await user.click(screen.getByRole('button', { name: 'Guardar spot' }));
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ facingAngle: 290 }));
   });
 });
