@@ -9,12 +9,13 @@ interface Comment { id: string; catch_id: string; user_id: string; author_name: 
 export function CatchSocial({ catchId, currentUserId, currentDisplayName }: { catchId: string; currentUserId: string; currentDisplayName: string }) {
   const [reactions, setReactions] = useState<Reaction[]>([]);
   const [comments, setComments] = useState<Comment[]>();
+  const [commentCount, setCommentCount] = useState<number>();
   const [open, setOpen] = useState(false);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
-  useEffect(() => { supabase.from('catch_reactions').select('catch_id,user_id,emoji').eq('catch_id', catchId).then(({ data }) => setReactions((data ?? []) as Reaction[])); }, [catchId]);
+  useEffect(() => { supabase.from('catch_comments').select('id', { count: 'exact', head: true }).eq('catch_id', catchId).then(({ count }) => setCommentCount(count ?? 0)); supabase.from('catch_reactions').select('catch_id,user_id,emoji').eq('catch_id', catchId).then(({ data }) => setReactions((data ?? []) as Reaction[])); }, [catchId]);
 
   const toggleReaction = async (emoji: string) => {
     const mine = reactions.some((r) => r.user_id === currentUserId && r.emoji === emoji);
@@ -23,13 +24,13 @@ export function CatchSocial({ catchId, currentUserId, currentDisplayName }: { ca
   };
   const loadComments = async () => { const { data, error: e } = await supabase.from('catch_comments').select('id,catch_id,user_id,author_name,body,created_at').eq('catch_id', catchId).order('created_at'); if (e) setError('No se pudieron cargar los comentarios.'); else setComments((data ?? []) as Comment[]); };
   const toggleComments = async () => { setOpen((v) => !v); if (!comments) await loadComments(); };
-  const addComment = async () => { const body = text.trim(); if (!body) return; setBusy(true); const { data, error: e } = await supabase.from('catch_comments').insert({ catch_id: catchId, user_id: currentUserId, author_name: currentDisplayName || 'Anónimo', body }).select().single(); if (e) setError('No se pudo comentar.'); else { setComments((prev) => [...(prev ?? []), data as Comment]); setText(''); } setBusy(false); };
-  const deleteComment = async (id: string) => { setComments((prev) => prev?.filter((c) => c.id !== id)); await supabase.from('catch_comments').delete().eq('id', id).eq('user_id', currentUserId); };
+  const addComment = async () => { const body = text.trim(); if (!body) return; setBusy(true); const { data, error: e } = await supabase.from('catch_comments').insert({ catch_id: catchId, user_id: currentUserId, author_name: currentDisplayName || 'Anónimo', body }).select().single(); if (e) setError('No se pudo comentar.'); else { setComments((prev) => [...(prev ?? []), data as Comment]); setCommentCount((count) => (count ?? 0) + 1); setText(''); } setBusy(false); };
+  const deleteComment = async (id: string) => { setComments((prev) => prev?.filter((c) => c.id !== id)); setCommentCount((count) => Math.max(0, (count ?? 1) - 1)); await supabase.from('catch_comments').delete().eq('id', id).eq('user_id', currentUserId); };
 
   return <div className="border-t border-slate-800 px-3 py-2">
     <div className="flex items-center gap-1.5">
       {EMOJIS.map((emoji) => { const count = reactions.filter((r) => r.emoji === emoji).length; const mine = reactions.some((r) => r.user_id === currentUserId && r.emoji === emoji); return <button key={emoji} type="button" aria-label={`Reaccionar ${emoji}`} onClick={() => void toggleReaction(emoji)} className={`rounded-full px-2 py-1 text-sm ${mine ? 'bg-sky-500/25 ring-1 ring-sky-400' : 'bg-slate-800'}`}>{emoji}{count > 0 && <span className="ml-1 text-xs text-slate-300">{count}</span>}</button>; })}
-      <button type="button" onClick={() => void toggleComments()} className="ml-auto flex items-center gap-1 rounded-full bg-slate-800 px-2.5 py-1 text-xs font-semibold text-slate-300"><MessageCircle className="h-3.5 w-3.5" />Comentarios{comments ? ` (${comments.length})` : ''}</button>
+      <button type="button" onClick={() => void toggleComments()} className="ml-auto flex items-center gap-1 rounded-full bg-slate-800 px-2.5 py-1 text-xs font-semibold text-slate-300"><MessageCircle className="h-3.5 w-3.5" />Comentarios ({commentCount ?? comments?.length ?? 0})</button>
     </div>
     {open && <div className="mt-3 space-y-2">
       {!comments ? <p className="flex items-center gap-2 text-xs text-slate-400"><Loader2 className="h-4 w-4 animate-spin" />Cargando comentarios...</p>

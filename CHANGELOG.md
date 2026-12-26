@@ -2,6 +2,11 @@
 
 Historial de versiones en lenguaje para usuarios. Estas notas se pueden copiar tal cual para compartirlas, por ejemplo en WhatsApp.
 
+## [1.7.1] - 2026-12-26
+
+- 💬 Se ve cuántos comentarios tiene cada captura sin abrirlos.
+- 🎣 Reacciones y comentarios también en tu pantalla de Capturas.
+
 ## [1.7.0] - 2026-12-26
 
 - 💬 Ahora puedes comentar las capturas de tus amigos.

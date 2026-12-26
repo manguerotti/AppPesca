@@ -975,6 +975,7 @@ export default function App() {
             spots={spots}
             onOpenAddCatch={() => { setEditingCatch(null); setIsAddCatchOpen(true); }}
             currentUserId={userId}
+            currentDisplayName={(profile?.displayName && profile.displayName !== 'Anónimo' ? profile.displayName : rankingEntries.find((entry) => entry.userId === userId)?.displayName) ?? catches[0]?.author ?? 'Anónimo'}
             onDeleteCatch={handleDeleteCatch}
             onEditCatch={(catchItem) => {
               setEditingCatch(catchItem);

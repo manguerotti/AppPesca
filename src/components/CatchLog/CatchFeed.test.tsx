@@ -11,6 +11,7 @@ vi.mock('../../lib/supabase', () => ({
     storage: {
       from: () => ({ createSignedUrl: storageMocks.createSignedUrl }),
     },
+    from: () => ({ select: () => ({ eq: () => Promise.resolve({ data: [], count: 0 }) }) }),
   },
 }));
 
