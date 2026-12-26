@@ -21,6 +21,7 @@ import { BottomNav, type AppTab } from './components/Layout/BottomNav';
 import type { CatchLog, Spot, SpotType } from './types/fishing';
 import { isUuid } from './lib/catch-validation';
 import { getCatchPhotoPath } from './lib/catch-photo';
+import { resolveCatchConditions } from './lib/catch-conditions';
 import { rankingRowToEntry, type RankingEntry, type RankingRow } from './lib/ranking';
 import { getNextSelectedSpotId, getSpotCatchCount, getSpotDeletionBlockMessage } from './lib/spot-deletion';
 import {
@@ -568,7 +569,10 @@ export default function App() {
       throw new Error('El lugar seleccionado no tiene un identificador válido. Recarga la aplicación e inténtalo de nuevo.');
     }
 
-    const entryWithId = { ...entry, id: crypto.randomUUID(), createdAt: new Date().toISOString() };
+    const spot = spots.find((item) => item.id === entry.spotId);
+    const capturedAt = entry.conditions.capturedAt ? new Date(entry.conditions.capturedAt) : new Date();
+    const conditions = spot ? await resolveCatchConditions(spot, capturedAt) : entry.conditions;
+    const entryWithId = { ...entry, conditions, id: crypto.randomUUID(), createdAt: new Date().toISOString() };
     let photoPath: string | undefined;
 
     if (photo) {
@@ -606,8 +610,20 @@ export default function App() {
       nextPhotoUrl = undefined;
     }
 
+    const spot = spots.find((item) => item.id === entry.spotId);
+    const capturedAt = entry.conditions.capturedAt ? new Date(entry.conditions.capturedAt) : new Date();
+    const unchangedMoment =
+      editingCatch?.spotId === entry.spotId &&
+      editingCatch?.caughtAt === entry.caughtAt &&
+      editingCatch?.conditions?.capturedAt === entry.conditions.capturedAt;
+    const conditions = unchangedMoment
+      ? editingCatch.conditions
+      : spot
+        ? await resolveCatchConditions(spot, capturedAt)
+        : entry.conditions;
     const updatedEntry = {
       ...entry,
+      conditions,
       photoUrl: nextPhotoUrl,
       caughtAt: entry.caughtAt,
       createdAt: editingCatch?.createdAt ?? entry.createdAt,

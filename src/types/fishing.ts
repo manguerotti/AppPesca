@@ -66,5 +66,23 @@ export interface CatchLog {
     moonPhase?: number;
     moonIllumination?: number;
     moonPhaseName?: string;
+    capturedAt?: string;
+    tideHeight?: number | null;
+    tideCoefficient?: number | null;
+    waveDirection?: number | null;
+    windGusts?: number | null;
+    pressureTrend?: FishingScore['pressureTrend'] | null;
+    pressureChange6h?: number | null;
+    precipitationProbability?: number | null;
+    temperature?: number | null;
+    seaSurfaceTemp?: number | null;
+    fishingScore?: number | null;
+    fishingScoreLabel?: FishingScore['label'] | null;
+    fishingScoreConfidence?: number | null;
+    fishingScoreBreakdown?: FishingScore['breakdown'] | null;
+    minutesToSunrise?: number | null;
+    minutesToSunset?: number | null;
+    inMajorSolunarPeriod?: boolean | null;
+    conditionsSource?: 'forecast' | 'moon-only' | 'legacy';
   };
 }

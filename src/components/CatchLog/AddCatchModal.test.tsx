@@ -54,7 +54,7 @@ describe('AddCatchModal', () => {
       />
     );
 
-    expect(screen.getByText(/13 km\/h, 0\.8 m de ola y 1015 hPa/)).toBeInTheDocument();
+    expect(screen.getByText(/condiciones del spot, fecha y hora elegidos/)).toBeInTheDocument();
     await user.selectOptions(screen.getByRole('combobox'), 'canido');
     await user.type(screen.getByPlaceholderText(/Especie/), '  Lubina  ');
     await user.type(screen.getByPlaceholderText('Tu nombre'), '  Alberto  ');
@@ -73,12 +73,8 @@ describe('AddCatchModal', () => {
       caughtAt: '2026-04-11',
       createdAt: expect.stringMatching(/^2026-04-11T10:30:00\.\d{3}Z$/),
       conditions: expect.objectContaining({
-        tideState: 'rising',
-        waveHeight: 0.84,
-        wavePeriod: 8,
-        windSpeed: 12.6,
-        windDirection: 250,
-        pressure: 1015.4,
+        capturedAt: expect.any(String),
+        conditionsSource: 'moon-only',
         moonPhase: expect.any(Number),
         moonIllumination: expect.any(Number),
         moonPhaseName: expect.any(String),
@@ -100,7 +96,7 @@ describe('AddCatchModal', () => {
       />
     );
 
-    expect(screen.getByText(/-- m de ola/)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Hora/)).toBeInTheDocument();
     await user.type(screen.getByPlaceholderText(/Especie/), 'Sargo');
     await user.type(screen.getByPlaceholderText(/Cebo o señuelo/), 'Coreano');
     await user.click(screen.getByRole('button', { name: 'Guardar captura' }));
@@ -177,7 +173,7 @@ describe('AddCatchModal', () => {
     const dateInput = container.querySelector('input[type="date"]') as HTMLInputElement;
     await user.clear(dateInput);
     await user.type(dateInput, '2026-04-10');
-    expect(screen.getByText(/No se atribuirán condiciones/)).toBeInTheDocument();
+    expect(screen.getByText(/captura antigua, solo Luna/)).toBeInTheDocument();
 
     const fileInput = container.querySelector('input[type="file"]') as HTMLInputElement;
     fireEvent.change(fileInput, {
