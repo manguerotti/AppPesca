@@ -421,7 +421,7 @@ export default function App() {
 
 
   useEffect(() => {
-    if (!userId || activeTab !== 'profile') return;
+    if (!userId) return;
     let cancelled = false;
     setProfileLoading(true);
     setProfileError('');
@@ -443,7 +443,7 @@ export default function App() {
       if (!cancelled) setProfileLoading(false);
     });
     return () => { cancelled = true; };
-  }, [activeTab, userId]);
+  }, [userId]);
 
   useEffect(() => {
     if (!userId || activeTab !== 'ranking') return;
@@ -1010,6 +1010,7 @@ export default function App() {
             latestCatches={latestCatches}
             latestLoading={latestLoading}
             latestError={latestError}
+            currentDisplayName={(profile?.displayName && profile.displayName !== 'Anónimo' ? profile.displayName : rankingEntries.find((entry) => entry.userId === userId)?.displayName) ?? catches[0]?.author ?? 'Anónimo'}
           />
         )}
       </main>

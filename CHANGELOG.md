@@ -2,6 +2,12 @@
 
 Historial de versiones en lenguaje para usuarios. Estas notas se pueden copiar tal cual para compartirlas, por ejemplo en WhatsApp.
 
+## [1.7.0] - 2026-12-26
+
+- 💬 Ahora puedes comentar las capturas de tus amigos.
+- 🎣 Reacciona a las capturas con 🎣, 🔥, 👏 o 😮.
+- 🕒 Las últimas capturas se ordenan por fecha de captura entre todos los usuarios.
+
 ## [1.6.0] - 2026-12-26
 
 - 🏆 En Ranking ahora puedes ver las últimas capturas de todos los usuarios.

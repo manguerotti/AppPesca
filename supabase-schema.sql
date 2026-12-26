@@ -329,7 +329,7 @@ as $$
     c.created_at
   from public.catches c
   left join public.profiles p on p.user_id = c.user_id
-  order by c.created_at desc
+  order by c.caught_at desc nulls last, c.created_at desc
   limit least(greatest(max_rows, 1), 100);
 $$;
 
@@ -344,3 +344,35 @@ drop policy if exists "Authenticated users can view catch photos" on storage.obj
 create policy "Authenticated users can view catch photos"
   on storage.objects for select to authenticated
   using (bucket_id = 'catch-photos');
+-- Comentarios y reacciones en capturas del feed.
+create table if not exists public.catch_comments (
+  id uuid primary key default gen_random_uuid(),
+  catch_id uuid not null references public.catches(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  author_name text not null,
+  body text not null check (char_length(trim(body)) between 1 and 500),
+  created_at timestamptz not null default now()
+);
+create table if not exists public.catch_reactions (
+  catch_id uuid not null references public.catches(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  emoji text not null check (emoji in ('🎣','🔥','👏','😮')),
+  created_at timestamptz not null default now(),
+  primary key (catch_id, user_id, emoji)
+);
+alter table public.catch_comments enable row level security;
+alter table public.catch_reactions enable row level security;
+grant select, insert, delete on public.catch_comments to authenticated;
+grant select, insert, delete on public.catch_reactions to authenticated;
+drop policy if exists "Authenticated can read catch comments" on public.catch_comments;
+create policy "Authenticated can read catch comments" on public.catch_comments for select to authenticated using (true);
+drop policy if exists "Users can add own catch comments" on public.catch_comments;
+create policy "Users can add own catch comments" on public.catch_comments for insert to authenticated with check (auth.uid() = user_id);
+drop policy if exists "Users can delete own catch comments" on public.catch_comments;
+create policy "Users can delete own catch comments" on public.catch_comments for delete to authenticated using (auth.uid() = user_id);
+drop policy if exists "Authenticated can read catch reactions" on public.catch_reactions;
+create policy "Authenticated can read catch reactions" on public.catch_reactions for select to authenticated using (true);
+drop policy if exists "Users can add own catch reactions" on public.catch_reactions;
+create policy "Users can add own catch reactions" on public.catch_reactions for insert to authenticated with check (auth.uid() = user_id);
+drop policy if exists "Users can delete own catch reactions" on public.catch_reactions;
+create policy "Users can delete own catch reactions" on public.catch_reactions for delete to authenticated using (auth.uid() = user_id);
