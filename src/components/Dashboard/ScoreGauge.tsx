@@ -8,6 +8,7 @@ interface ScoreGaugeProps {
 
 const LABEL_COLORS: Record<FishingScore['label'], string> = {
   Épica: 'text-emerald-400 border-emerald-500/40 bg-emerald-500/10',
+  'Muy buena': 'text-teal-300 border-teal-500/40 bg-teal-500/10',
   Buena: 'text-sky-400 border-sky-500/40 bg-sky-500/10',
   Regular: 'text-amber-400 border-amber-500/40 bg-amber-500/10',
   Mala: 'text-rose-400 border-rose-500/40 bg-rose-500/10',
@@ -52,24 +53,32 @@ export function ScoreGauge({ score, loading = false }: ScoreGaugeProps) {
       {!loading && (
         <>
           {/* Desglose rápido */}
-          <div className="mt-4 grid grid-cols-4 gap-2 text-center text-xs">
+          <div className="mt-4 grid grid-cols-5 gap-2 text-center text-xs">
             <div className="rounded-lg bg-slate-800/60 p-2">
               <div className="text-slate-400">Viento</div>
-              <div className="font-semibold text-white">{score.breakdown.wind}/30</div>
+              <div className="font-semibold text-white">{score.breakdown.wind}/25</div>
             </div>
             <div className="rounded-lg bg-slate-800/60 p-2">
               <div className="text-slate-400">Oleaje</div>
-              <div className="font-semibold text-white">{score.breakdown.swell}/30</div>
+              <div className="font-semibold text-white">{score.breakdown.swell}/25</div>
             </div>
             <div className="rounded-lg bg-slate-800/60 p-2">
               <div className="text-slate-400">Presión</div>
-              <div className="font-semibold text-white">{score.breakdown.pressure}/20</div>
+              <div className="font-semibold text-white">{score.breakdown.pressure}/15</div>
             </div>
             <div className="rounded-lg bg-slate-800/60 p-2">
               <div className="text-slate-400">Marea</div>
               <div className="font-semibold text-white">{score.breakdown.tide}/20</div>
             </div>
+            <div className="rounded-lg bg-slate-800/60 p-2">
+              <div className="text-slate-400">Luz</div>
+              <div className="font-semibold text-white">{score.breakdown.light}/15</div>
+            </div>
           </div>
+
+          <p className="mt-3 text-xs text-slate-400">
+            Confianza: {score.confidence}%{score.reasons.length > 0 ? ` · ${score.reasons.join(' · ')}` : ''}
+          </p>
 
           {/* Aviso de seguridad en roca/espigón */}
           {score.safetyWarning && (

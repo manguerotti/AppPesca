@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Loader2, MapPin, Plus } from 'lucide-react';
 import { useSpotForecast } from './hooks/useSpotForecast';
 import { calculateFishingScore } from './lib/scoring';
+import { getSolunarData } from './lib/solunar';
 import { getCurrentTideTimeKey } from './lib/tide-chart';
 import { supabase } from './lib/supabase';
 import { FishingDashboard } from './components/Dashboard/FishingDashboard';
@@ -483,10 +484,18 @@ export default function App() {
   const pressure6hAgo =
     currentHourIndex >= 6 ? forecast[currentHourIndex - 6]?.pressure ?? null : null;
 
+  const solunar = useMemo(() => {
+    if (!activeSpot || !currentHour) return null;
+    return getSolunarData(new Date(currentHour.time), activeSpot.lat, activeSpot.lon);
+  }, [activeSpot, currentHour]);
+
   const score = useMemo(() => {
     if (!activeSpot || !currentHour) return null;
-    return calculateFishingScore(activeSpot, currentHour, pressure6hAgo);
-  }, [activeSpot, currentHour, pressure6hAgo]);
+    return calculateFishingScore(activeSpot, currentHour, pressure6hAgo, {
+      solunar,
+      selectedAt: new Date(currentHour.time),
+    });
+  }, [activeSpot, currentHour, pressure6hAgo, solunar]);
 
   const handleAddSpot = async (newSpot: Spot) => {
     if (!userId) return;
@@ -742,6 +751,7 @@ export default function App() {
                   spot={activeSpot}
                   current={currentHour}
                   score={score}
+                  solunar={solunar}
                   scoreLoading={tidesLoading}
                 />
                 {tidesLoading ? (

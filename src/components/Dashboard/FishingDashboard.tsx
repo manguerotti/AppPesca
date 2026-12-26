@@ -1,11 +1,13 @@
-import { Wind, Waves, Gauge } from 'lucide-react';
+import { Wind, Waves, Gauge, Moon, Sunrise, Sunset } from 'lucide-react';
 import { ScoreGauge } from './ScoreGauge';
 import type { Spot, ForecastHour, FishingScore } from '../../types/fishing';
+import type { SolunarDay } from '../../lib/solunar';
 
 interface FishingDashboardProps {
   spot: Spot;
   current: ForecastHour;
   score: FishingScore;
+  solunar?: SolunarDay | null;
   scoreLoading?: boolean;
 }
 
@@ -15,10 +17,17 @@ const WIND_LABEL: Record<FishingScore['windRelation'], string> = {
   offshore: 'De espalda (offshore)',
 };
 
+function formatTime(date: Date | null): string {
+  return date
+    ? date.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })
+    : '--:--';
+}
+
 export function FishingDashboard({
   spot,
   current,
   score,
+  solunar,
   scoreLoading = false,
 }: FishingDashboardProps) {
   return (
@@ -73,6 +82,24 @@ export function FishingDashboard({
           </p>
         </div>
       </div>
+
+      {solunar && (
+        <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
+          <div className="flex items-center gap-2 text-xs text-slate-400">
+            <Moon className="h-4 w-4 text-amber-300" />
+            Luna y luz
+          </div>
+          <p className="mt-2 text-lg font-bold text-white">
+            {solunar.moonPhaseName} · {Math.round(solunar.moonIllumination * 100)}% iluminada
+          </p>
+          <div className="mt-2 grid grid-cols-2 gap-2 text-xs text-slate-300 sm:grid-cols-4">
+            <span className="flex items-center gap-1"><Sunrise className="h-4 w-4 text-amber-400" /> Amanecer {formatTime(solunar.sunrise)}</span>
+            <span className="flex items-center gap-1"><Sunset className="h-4 w-4 text-orange-400" /> Atardecer {formatTime(solunar.sunset)}</span>
+            <span>Salida Luna {formatTime(solunar.moonrise)}</span>
+            <span>Puesta Luna {formatTime(solunar.moonset)}</span>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

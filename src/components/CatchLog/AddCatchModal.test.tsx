@@ -72,14 +72,17 @@ describe('AddCatchModal', () => {
       photoUrl: undefined,
       caughtAt: '2026-04-11',
       createdAt: expect.stringMatching(/^2026-04-11T10:30:00\.\d{3}Z$/),
-      conditions: {
+      conditions: expect.objectContaining({
         tideState: 'rising',
         waveHeight: 0.84,
         wavePeriod: 8,
         windSpeed: 12.6,
         windDirection: 250,
         pressure: 1015.4,
-      },
+        moonPhase: expect.any(Number),
+        moonIllumination: expect.any(Number),
+        moonPhaseName: expect.any(String),
+      }),
     }, undefined, false);
     expect(onClose).toHaveBeenCalledTimes(1);
   });
