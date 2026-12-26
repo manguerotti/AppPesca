@@ -8,6 +8,7 @@ import { supabase } from './lib/supabase';
 import { FishingDashboard } from './components/Dashboard/FishingDashboard';
 import { TideChart } from './components/Dashboard/TideChart';
 import { HourlyStrip } from './components/Dashboard/HourlyStrip';
+import { WeatherForecast } from './components/Dashboard/WeatherForecast';
 import { ForecastDaySelector } from './components/Dashboard/ForecastDaySelector';
 import { SpotsMap } from './components/Map/SpotsMap';
 import { AddSpotModal } from './components/Map/AddSpotModal';
@@ -529,6 +530,22 @@ export default function App() {
     return getSolunarData(new Date(currentHour.time), activeSpot.lat, activeSpot.lon);
   }, [activeSpot, currentHour]);
 
+  const hourlyScoresByTime = useMemo(() => {
+    if (!activeSpot) return {};
+    return Object.fromEntries(
+      visibleForecastHours.map((hour) => {
+        const index = forecast.findIndex((item) => item.time === hour.time);
+        const pressure = index >= 6 ? forecast[index - 6]?.pressure ?? null : null;
+        const hourSolunar = getSolunarData(new Date(hour.time), activeSpot.lat, activeSpot.lon);
+        const hourScore = calculateFishingScore(activeSpot, hour, pressure, {
+          solunar: hourSolunar,
+          selectedAt: new Date(hour.time),
+        });
+        return [hour.time, hourScore.total];
+      })
+    );
+  }, [activeSpot, forecast, visibleForecastHours]);
+
   const score = useMemo(() => {
     if (!activeSpot || !currentHour) return null;
     return calculateFishingScore(activeSpot, currentHour, pressure6hAgo, {
@@ -864,6 +881,12 @@ export default function App() {
 
             {!loading && !error && activeSpot && currentHour && score && (
               <>
+                <HourlyStrip
+                  hours={visibleForecastHours}
+                  selectedTime={currentHour.time}
+                  onSelectHour={(hour) => setSelectedHourIso(hour.time)}
+                  scoresByTime={hourlyScoresByTime}
+                />
                 <FishingDashboard
                   spot={activeSpot}
                   current={currentHour}
@@ -871,6 +894,7 @@ export default function App() {
                   solunar={solunar}
                   scoreLoading={tidesLoading}
                 />
+                <WeatherForecast forecast={forecast} selectedHour={currentHour} />
                 {tidesLoading ? (
                   <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4 text-sm text-slate-400">
                     Cargando mareas...
@@ -882,11 +906,6 @@ export default function App() {
                     currentTimeIso={tideChartCurrentTime}
                   />
                 ) : null}
-                <HourlyStrip
-                  hours={visibleForecastHours}
-                  selectedTime={currentHour.time}
-                  onSelectHour={(hour) => setSelectedHourIso(hour.time)}
-                />
               </>
             )}
           </>

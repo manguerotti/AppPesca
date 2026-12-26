@@ -20,6 +20,7 @@ describe('fetchWeatherForecast', () => {
         hourly: {
           time: ['2026-04-11T10:00', '2026-04-11T11:00'],
           temperature_2m: [18.4, 19.1],
+          apparent_temperature: [16.2, null],
           pressure_msl: [1015.2, 1014.8],
           wind_speed_10m: [12, 15],
           wind_gusts_10m: [20, 24],
@@ -38,6 +39,7 @@ describe('fetchWeatherForecast', () => {
       {
         time: '2026-04-11T10:00',
         temperature: 18.4,
+        apparentTemperature: 16.2,
         pressure: 1015.2,
         windSpeed: 12,
         windGusts: 20,
@@ -48,6 +50,7 @@ describe('fetchWeatherForecast', () => {
       {
         time: '2026-04-11T11:00',
         temperature: 19.1,
+        apparentTemperature: null,
         pressure: 1014.8,
         windSpeed: 15,
         windGusts: 24,
@@ -66,6 +69,7 @@ describe('fetchWeatherForecast', () => {
     expect(parsed.searchParams.get('wind_speed_unit')).toBe('kmh');
     expect(parsed.searchParams.get('timezone')).toBe('auto');
     expect(parsed.searchParams.get('hourly')).toContain('wind_gusts_10m');
+    expect(parsed.searchParams.get('hourly')).toContain('apparent_temperature');
     expect(options).toEqual({ signal: controller.signal });
   });
 
