@@ -1,6 +1,7 @@
 export interface WeatherHour {
   time: string; // ISO string (ej. "2026-12-22T10:00")
   temperature: number; // °C
+  apparentTemperature?: number | null; // sensación térmica °C
   pressure: number; // hPa (msl)
   windSpeed: number; // km/h
   windGusts: number; // km/h
@@ -13,6 +14,7 @@ interface OpenMeteoWeatherResponse {
   hourly: {
     time: string[];
     temperature_2m: number[];
+    apparent_temperature?: Array<number | null>;
     pressure_msl: number[];
     wind_speed_10m: number[];
     wind_gusts_10m: number[];
@@ -33,6 +35,7 @@ export async function fetchWeatherForecast(
     longitude: lon.toString(),
     hourly: [
       'temperature_2m',
+      'apparent_temperature',
       'pressure_msl',
       'wind_speed_10m',
       'wind_gusts_10m',
@@ -58,6 +61,7 @@ export async function fetchWeatherForecast(
   return hourly.time.map((time, i) => ({
     time,
     temperature: hourly.temperature_2m[i],
+    apparentTemperature: hourly.apparent_temperature?.[i] ?? null,
     pressure: hourly.pressure_msl[i],
     windSpeed: hourly.wind_speed_10m[i],
     windGusts: hourly.wind_gusts_10m[i],
