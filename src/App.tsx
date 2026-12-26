@@ -196,6 +196,7 @@ export default function App() {
   const [selectedDayKey, setSelectedDayKey] = useState(() => getLocalDateKey(new Date()));
   const [selectedHourIso, setSelectedHourIso] = useState<string | null>(null);
   const [isAddSpotOpen, setIsAddSpotOpen] = useState(false);
+  const [editingSpot, setEditingSpot] = useState<Spot | null>(null);
   const [mapClickLatLng, setMapClickLatLng] = useState<{ lat: number; lon: number } | null>(null);
   const [isAddCatchOpen, setIsAddCatchOpen] = useState(false);
   const [editingCatch, setEditingCatch] = useState<CatchLog | null>(null);
@@ -513,6 +514,22 @@ export default function App() {
     }
   };
 
+  const handleUpdateSpot = async (updatedSpot: Spot) => {
+    if (!userId) throw new Error('Inicia sesión para editar un spot.');
+    if (!isUuid(updatedSpot.id)) throw new Error('Este spot no tiene un identificador válido.');
+    const { data, error } = await supabase
+      .from('spots')
+      .update(spotToSupabase(updatedSpot, userId))
+      .eq('id', updatedSpot.id)
+      .eq('user_id', userId)
+      .select('*');
+    if (error) throw new Error(`No se pudo actualizar el spot: ${error.message}`);
+    if (!data || data.length === 0) throw new Error('No se encontró el spot o no tienes permiso para editarlo.');
+    const savedSpot = spotRowToSpot(data[0] as SpotRow);
+    setSpots((prev) => prev.map((spot) => spot.id === savedSpot.id ? savedSpot : spot));
+    setSelectedSpotId(savedSpot.id);
+  };
+
   const handleDeleteSpot = async (spot: Spot) => {
     if (!userId) throw new Error('Inicia sesión para borrar un spot.');
     if (!isUuid(spot.id)) throw new Error('Este spot no tiene un identificador válido. Recarga la aplicación e inténtalo de nuevo.');
@@ -786,6 +803,7 @@ export default function App() {
             }}
             onOpenAddSpot={() => setIsAddSpotOpen(true)}
             onDeleteSpot={handleDeleteSpot}
+            onEditSpot={(spot) => { setEditingSpot(spot); setIsAddSpotOpen(true); }}
             spotCatchCounts={spotCatchCounts}
             onMapClick={(lat, lon) => {
               setMapClickLatLng({ lat, lon });
@@ -840,9 +858,11 @@ export default function App() {
         <AddSpotModal
           onClose={() => {
             setIsAddSpotOpen(false);
+            setEditingSpot(null);
             setMapClickLatLng(null);
           }}
-          onSave={handleAddSpot}
+          onSave={editingSpot ? handleUpdateSpot : handleAddSpot}
+          initialSpot={editingSpot ?? undefined}
           initialLat={mapClickLatLng?.lat ?? undefined}
           initialLon={mapClickLatLng?.lon ?? undefined}
         />

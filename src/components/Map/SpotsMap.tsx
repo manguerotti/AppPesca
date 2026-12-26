@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, useMapEvents } from 'react-leaflet';
-import { Layers, MapPin, Plus, Trash2, X } from 'lucide-react';
+import { Layers, MapPin, Pencil, Plus, Trash2, X } from 'lucide-react';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 import type { Spot } from '../../types/fishing';
@@ -21,6 +21,7 @@ interface SpotsMapProps {
   onSelectSpot: (spot: Spot) => void;
   onOpenAddSpot: () => void;
   onDeleteSpot: (spot: Spot) => Promise<void>;
+  onEditSpot: (spot: Spot) => void;
   spotCatchCounts: Record<string, number>;
   onMapClick?: (lat: number, lon: number) => void;
 }
@@ -44,6 +45,7 @@ export function SpotsMap({
   onSelectSpot,
   onOpenAddSpot,
   onDeleteSpot,
+  onEditSpot,
   spotCatchCounts,
   onMapClick,
 }: SpotsMapProps) {
@@ -163,6 +165,15 @@ export function SpotsMap({
                       {catchCount} {catchCount === 1 ? 'captura asociada' : 'capturas asociadas'}
                     </p>
                   </button>
+                  <div className="flex shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => onEditSpot(spot)}
+                    className="rounded-lg p-2 text-slate-400 hover:bg-sky-500/10 hover:text-sky-400"
+                    aria-label={`Editar spot ${spot.name}`}
+                  >
+                    <Pencil className="h-4 w-4" />
+                  </button>
                   <button
                     type="button"
                     onClick={() => { setDeleteError(''); setConfirming(spot); }}
@@ -171,6 +182,7 @@ export function SpotsMap({
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
+                  </div>
                 </div>
                 {spot.notes && <p className="mt-2 text-xs italic text-slate-400">{spot.notes}</p>}
               </article>
