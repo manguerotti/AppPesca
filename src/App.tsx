@@ -9,7 +9,6 @@ import { FishingDashboard } from './components/Dashboard/FishingDashboard';
 import { TideChart } from './components/Dashboard/TideChart';
 import { HourlyStrip } from './components/Dashboard/HourlyStrip';
 import { WeatherForecast } from './components/Dashboard/WeatherForecast';
-import { IndicatorCharts } from './components/Dashboard/IndicatorCharts';
 import { ForecastDaySelector } from './components/Dashboard/ForecastDaySelector';
 import { SpotsMap } from './components/Map/SpotsMap';
 import { AddSpotModal } from './components/Map/AddSpotModal';
@@ -894,6 +893,8 @@ export default function App() {
                   score={score}
                   solunar={solunar}
                   scoreLoading={tidesLoading}
+                  forecast={forecast}
+                  scoresByTime={hourlyScoresByTime}
                 />
                 <WeatherForecast forecast={forecast} selectedHour={currentHour} />
                 {tidesLoading ? (
@@ -907,7 +908,6 @@ export default function App() {
                     currentTimeIso={tideChartCurrentTime}
                   />
                 ) : null}
-                <IndicatorCharts forecast={forecast} selectedHour={currentHour} scoresByTime={hourlyScoresByTime} />
               </>
             )}
           </>
