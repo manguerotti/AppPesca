@@ -184,3 +184,114 @@ create index catches_caught_at_idx on catches(caught_at desc);
 -- 4. Ejecuta este SQL en el editor SQL de Supabase
 -- 5. Crea el bucket "catch-photos" en Storage
 -- 6. Configura Auth: Magic Link por email o Google Login
+
+
+-- ============================================================================
+-- Migración perfil de usuario (issue #54)
+-- ============================================================================
+-- Perfil de usuario: nombre visible y avatar para ranking.
+create table if not exists public.profiles (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  display_name text not null check (char_length(trim(display_name)) between 1 and 40),
+  avatar_path text,
+  updated_at timestamp with time zone not null default now()
+);
+
+alter table public.profiles enable row level security;
+
+grant select, insert, update on public.profiles to authenticated;
+
+
+drop policy if exists "Users can view their own profile" on public.profiles;
+create policy "Users can view their own profile"
+  on public.profiles for select to authenticated
+  using (auth.uid() = user_id);
+
+drop policy if exists "Users can insert their own profile" on public.profiles;
+create policy "Users can insert their own profile"
+  on public.profiles for insert to authenticated
+  with check (auth.uid() = user_id);
+
+drop policy if exists "Users can update their own profile" on public.profiles;
+create policy "Users can update their own profile"
+  on public.profiles for update to authenticated
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);
+
+insert into storage.buckets (id, name, public)
+values ('profile-avatars', 'profile-avatars', false)
+on conflict (id) do update set public = false;
+
+drop policy if exists "Authenticated can view profile avatars" on storage.objects;
+create policy "Authenticated can view profile avatars"
+  on storage.objects for select to authenticated
+  using (bucket_id = 'profile-avatars');
+
+drop policy if exists "Users can upload their own profile avatar" on storage.objects;
+create policy "Users can upload their own profile avatar"
+  on storage.objects for insert to authenticated
+  with check (bucket_id = 'profile-avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+
+drop policy if exists "Users can delete their own profile avatar" on storage.objects;
+create policy "Users can delete their own profile avatar"
+  on storage.objects for delete to authenticated
+  using (bucket_id = 'profile-avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+
+drop function if exists public.get_catch_ranking();
+
+create function public.get_catch_ranking()
+returns table (
+  user_id uuid,
+  display_name text,
+  catch_count bigint,
+  total_weight_kg double precision,
+  biggest_weight_kg double precision,
+  biggest_species text,
+  avatar_path text
+)
+language sql
+security definer
+set search_path = public
+as $$
+  with per_user as (
+    select
+      c.user_id,
+      count(*) as catch_count,
+      coalesce(sum(c.weight_kg), 0)::double precision as total_weight_kg,
+      max(c.weight_kg)::double precision as biggest_weight_kg
+    from public.catches c
+    group by c.user_id
+  ),
+  display_names as (
+    select distinct on (c.user_id)
+      c.user_id,
+      nullif(trim(c.author), '') as display_name
+    from public.catches c
+    where lower(trim(c.author)) <> 'anónimo'
+    order by c.user_id, c.created_at desc
+  ),
+  biggest_catches as (
+    select distinct on (c.user_id)
+      c.user_id,
+      c.species as biggest_species
+    from public.catches c
+    where c.weight_kg is not null
+    order by c.user_id, c.weight_kg desc, c.created_at desc
+  )
+  select
+    p.user_id,
+    coalesce(nullif(trim(pr.display_name), ''), d.display_name, 'Anónimo') as display_name,
+    p.catch_count,
+    p.total_weight_kg,
+    p.biggest_weight_kg,
+    b.biggest_species,
+    pr.avatar_path
+  from per_user p
+  left join public.profiles pr on pr.user_id = p.user_id
+  left join display_names d on d.user_id = p.user_id
+  left join biggest_catches b on b.user_id = p.user_id;
+$$;
+
+revoke all on function public.get_catch_ranking() from public;
+revoke all on function public.get_catch_ranking() from anon;
+grant execute on function public.get_catch_ranking() to authenticated;

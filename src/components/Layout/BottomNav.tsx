@@ -1,6 +1,6 @@
 import { BarChart3, Compass, Map as MapIcon, Fish, Trophy } from 'lucide-react';
 
-export type AppTab = 'dashboard' | 'map' | 'catches' | 'ranking' | 'stats' | 'compare';
+export type AppTab = 'dashboard' | 'map' | 'catches' | 'ranking' | 'stats' | 'compare' | 'profile';
 
 interface BottomNavProps {
   activeTab: AppTab;
