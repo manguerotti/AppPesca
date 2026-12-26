@@ -744,24 +744,24 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 pb-24 text-slate-100">
+    <div className="min-h-screen bg-slate-950 pb-32 text-slate-100">
       {/* Cabecera superior con selector de spot */}
-      <header className="sticky top-0 z-[1200] border-b border-slate-800 bg-slate-950/90 backdrop-blur">
-        <div className="mx-auto flex max-w-2xl items-center justify-between gap-3 px-4 py-3">
+      <header className="sticky top-0 z-[1200] px-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
+        <div className="mx-auto flex max-w-2xl items-center justify-between gap-2 rounded-full border border-slate-700/70 bg-slate-950/65 px-4 py-2.5 shadow-2xl shadow-black/40 backdrop-blur-2xl">
           <div className="flex items-center gap-2">
-            <span className="text-base font-bold tracking-tight text-white">
+            <span className="whitespace-nowrap text-sm font-bold tracking-tight text-white sm:text-base">
               Marea &amp; Caña
             </span>
           </div>
 
-          <div className="flex items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900 px-2.5 py-1.5">
+          <div className="flex min-w-0 flex-1 items-center gap-1.5 rounded-full border border-slate-800 bg-slate-900 px-2.5 py-1.5 sm:flex-none">
             <MapPin className="h-3.5 w-3.5 text-sky-400" />
             <select
               value={activeSpot?.id ?? ''}
               onChange={(e) => setSelectedSpotId(e.target.value)}
               disabled={spots.length === 0}
               aria-label="Spot seleccionado"
-              className="bg-transparent text-xs font-medium text-white outline-none disabled:text-slate-400"
+              className="min-w-0 flex-1 bg-transparent text-xs font-medium text-white outline-none disabled:text-slate-400"
             >
               {spots.length === 0 && <option value="" className="bg-slate-900 text-white">Sin spots</option>}
               {spots.map((s) => (
@@ -773,7 +773,7 @@ export default function App() {
           </div>
 
           {userId ? (
-            <div className="flex items-center gap-3">
+            <div className="flex shrink-0 items-center gap-2.5">
               <button type="button" onClick={() => setActiveTab('profile')} className="text-xs font-medium text-sky-300 hover:text-sky-200">
                 Perfil
               </button>
@@ -782,7 +782,7 @@ export default function App() {
                 onClick={handleSignOut}
                 className="text-xs text-slate-400 hover:text-white"
               >
-                Cerrar sesión
+                Salir
               </button>
             </div>
           ) : (
@@ -797,7 +797,7 @@ export default function App() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-2xl space-y-4 px-4 pt-4">
+      <main key={activeTab} className="tab-panel-enter mx-auto max-w-2xl space-y-4 px-4 pt-4">
         {loading && userId === '' && (
           <div className="flex items-center justify-center gap-2 rounded-2xl border border-slate-800 bg-slate-900/70 p-8 text-sm text-slate-400">
             <Loader2 className="h-4 w-4 animate-spin text-sky-400" />

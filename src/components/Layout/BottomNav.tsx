@@ -17,8 +17,8 @@ const ITEMS: { id: AppTab; label: string; icon: typeof Compass }[] = [
 
 export function BottomNav({ activeTab, onChangeTab }: BottomNavProps) {
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-[1500] border-t border-slate-800 bg-slate-950/90 backdrop-blur">
-      <div className="mx-auto flex max-w-2xl items-center justify-around py-2">
+    <nav aria-label="Navegación principal" className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-[1500] mx-auto max-w-2xl rounded-full border border-slate-700/70 bg-slate-950/65 shadow-2xl shadow-black/50 backdrop-blur-2xl">
+      <div className="flex items-center justify-around gap-1 p-1.5">
         {ITEMS.map(({ id, label, icon: Icon }) => {
           const isActive = activeTab === id;
           return (
@@ -26,12 +26,14 @@ export function BottomNav({ activeTab, onChangeTab }: BottomNavProps) {
               key={id}
               type="button"
               onClick={() => onChangeTab(id)}
-              className={`flex flex-col items-center gap-1 px-2 py-1 text-xs font-medium transition ${
-                isActive ? 'text-sky-400' : 'text-slate-400 hover:text-slate-200'
+              className={`flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-full px-1 py-2 text-[11px] font-medium transition-all duration-300 ease-out active:scale-95 ${
+                isActive
+                  ? 'bg-sky-500 text-white shadow-lg shadow-sky-950/40'
+                  : 'text-slate-400 hover:bg-slate-800/80 hover:text-slate-100'
               }`}
             >
-              <Icon className="h-5 w-5" />
-              <span>{label}</span>
+              <Icon className={`h-5 w-5 transition-transform duration-300 ${isActive ? 'scale-110' : 'scale-100'}`} />
+              <span className="max-w-full truncate">{label}</span>
             </button>
           );
         })}

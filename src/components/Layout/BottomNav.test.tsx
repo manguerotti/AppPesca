@@ -9,7 +9,8 @@ describe('BottomNav', () => {
     const onChangeTab = vi.fn();
     render(<BottomNav activeTab="map" onChangeTab={onChangeTab} />);
 
-    expect(screen.getByRole('button', { name: 'Mapa' })).toHaveClass('text-sky-400');
+    expect(screen.getByRole('navigation', { name: 'Navegación principal' })).toHaveClass('rounded-full');
+    expect(screen.getByRole('button', { name: 'Mapa' })).toHaveClass('bg-sky-500', 'text-white');
     expect(screen.getByRole('button', { name: 'Hoy' })).toHaveClass('text-slate-400');
 
     await user.click(screen.getByRole('button', { name: 'Capturas' }));
