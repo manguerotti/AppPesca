@@ -59,5 +59,8 @@ export interface CatchLog {
     windSpeed: number;
     windDirection: number;
     pressure: number;
+    moonPhase?: number;
+    moonIllumination?: number;
+    moonPhaseName?: string;
   };
 }
