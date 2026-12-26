@@ -480,7 +480,6 @@ export default function App() {
         const entries = sortLatestCatches(((data ?? []) as LatestCatchRow[]).map(latestCatchRowToEntry));
         await Promise.all(entries.map(async (entry) => {
           if (entry.avatarPath) { const { data: signed } = await supabase.storage.from('profile-avatars').createSignedUrl(entry.avatarPath, 3600); entry.avatarPath = signed?.signedUrl ?? null; }
-          if (entry.photoPath) { const { data: signed } = await supabase.storage.from('catch-photos').createSignedUrl(entry.photoPath, 3600); entry.photoPath = signed?.signedUrl ?? null; }
         }));
         if (!cancelled) setLatestCatches(entries);
       }
