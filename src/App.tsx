@@ -13,6 +13,7 @@ import { SpotsMap } from './components/Map/SpotsMap';
 import { AddSpotModal } from './components/Map/AddSpotModal';
 import { CatchFeed } from './components/CatchLog/CatchFeed';
 import { RankingScreen } from './components/Ranking/RankingScreen';
+import { PersonalStatsScreen } from './components/Stats/PersonalStatsScreen';
 import { AddCatchModal } from './components/CatchLog/AddCatchModal';
 import { AuthModal } from './components/Auth/AuthModal';
 import { BottomNav, type AppTab } from './components/Layout/BottomNav';
@@ -814,6 +815,10 @@ export default function App() {
               }
             }}
           />
+        )}
+
+        {!loading && userId && activeTab === 'stats' && (
+          <PersonalStatsScreen catches={catches} spots={spots} />
         )}
 
         {!loading && userId && activeTab === 'ranking' && (
