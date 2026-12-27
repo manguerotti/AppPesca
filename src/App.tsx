@@ -20,6 +20,7 @@ import { getAvatarPath, profileRowToProfile, type ProfileRow, type UserProfile }
 import { SpotComparisonScreen } from './components/Compare/SpotComparisonScreen';
 import { AddCatchModal } from './components/CatchLog/AddCatchModal';
 import { AuthModal } from './components/Auth/AuthModal';
+import { FishEasterEgg } from './components/FishEasterEgg';
 import { BottomNav, type AppTab } from './components/Layout/BottomNav';
 import type { CatchLog, Spot, SpotType } from './types/fishing';
 import { isUuid } from './lib/catch-validation';
@@ -194,6 +195,7 @@ function catchLogToSupabase(entry: CatchLog, userId: string): Omit<CatchRow, 'cr
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<AppTab>('dashboard');
+  const [easterEggOpen, setEasterEggOpen] = useState(false);
 
   const [spots, setSpots] = useState<Spot[]>(DEFAULT_SPOTS);
   const [catches, setCatches] = useState<CatchLog[]>([]);
@@ -786,11 +788,12 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-slate-950 pb-32 text-slate-100">
+      {easterEggOpen && <FishEasterEgg onClose={() => setEasterEggOpen(false)} />}
       {/* Cabecera superior con selector de spot */}
       <header className="sticky top-0 z-[1200] px-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-2 rounded-full border border-slate-700/70 bg-slate-950/65 px-4 py-2.5 shadow-2xl shadow-black/40 backdrop-blur-2xl">
           <div className="flex items-center gap-1.5">
-            <img src="/header-logo.png" alt="Marea & Caña" className="h-9 w-auto shrink-0" />
+            <button type="button" aria-label="Marea & Caña" onClick={() => setEasterEggOpen(true)} className="shrink-0 rounded-full transition hover:scale-105 active:scale-95"><img src="/header-logo.png" alt="" className="h-9 w-auto" /></button>
           </div>
 
           <div className="flex min-w-0 flex-1 items-center gap-1.5 rounded-full border border-slate-800 bg-slate-900 px-2.5 py-1.5 sm:flex-none">

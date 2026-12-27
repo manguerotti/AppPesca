@@ -25,3 +25,19 @@
     animation: none;
   }
 }
+
+@keyframes easter-fish { 0%,100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-10px) rotate(2deg); } }
+@keyframes easter-herb { from { transform: translate(-50%,-18px); opacity: 0; } to { transform: translate(-50%,22px); opacity: 1; } }
+@keyframes easter-paper-roll { from { transform: translateX(-50%) scaleY(1); } to { transform: translateX(-50%) scaleY(.35) rotate(-8deg); } }
+@keyframes easter-joint-roll { from { transform: translateX(-50%) rotate(0); } to { transform: translateX(-50%) rotate(-18deg); } }
+@keyframes easter-joint-lit { from { transform: translateX(-50%) rotate(-18deg); } to { transform: translate(18%,-58px) rotate(-28deg); } }
+@keyframes easter-flame { 0%,100% { transform: scale(1) rotate(-5deg); } 50% { transform: scale(1.25) rotate(6deg); } }
+@keyframes easter-smoke { from { transform: translateY(10px) scale(.7); opacity: 0; } to { transform: translate(28px,-34px) scale(1.35); opacity: 1; } }
+.easter-fish { animation: easter-fish 900ms ease-in-out infinite; }
+.easter-herb { animation: easter-herb 600ms ease-in both; }
+.easter-paper-roll { animation: easter-paper-roll 600ms ease-in-out both; }
+.easter-joint-roll { animation: easter-joint-roll 600ms ease-in-out both; }
+.easter-joint-lit { animation: easter-joint-lit 650ms ease-in-out both; }
+.easter-flame { animation: easter-flame 280ms ease-in-out infinite; }
+.easter-smoke { animation: easter-smoke 900ms ease-out both; }
+@media (prefers-reduced-motion: reduce) { .easter-fish,.easter-herb,.easter-paper-roll,.easter-joint-roll,.easter-joint-lit,.easter-flame,.easter-smoke { animation: none; } }
