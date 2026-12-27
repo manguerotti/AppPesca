@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Fish, Image, Loader2, Scale, Trophy } from 'lucide-react';
-import { supabase } from '../../lib/supabase';
+import { getCachedSignedUrl, peekCachedSignedUrl } from '../../lib/signed-url-cache';
 import { CatchSocial } from './CatchSocial';
 import type { LatestCatch } from '../../lib/latest-catches';
 import {
@@ -45,7 +45,7 @@ function secondaryValue(entry: RankingEntry, tab: RankingTab): string {
 export function RankingScreen({ entries, currentUserId, loading, error, onRetry, latestCatches = [], latestLoading = false, latestError = '', currentDisplayName = 'Anónimo' }: RankingScreenProps) {
   const [view, setView] = useState<'ranking' | 'latest'>('ranking');
   const [tab, setTab] = useState<RankingTab>('catches');
-  const [photoUrls, setPhotoUrls] = useState<Record<string,string>>({});
+  const [photoUrls, setPhotoUrls] = useState<Record<string,string>>(() => Object.fromEntries(latestCatches.flatMap((entry) => { const url = entry.photoPath ? peekCachedSignedUrl('catch-photos', entry.photoPath) : undefined; return url ? [[entry.id, url]] : []; })));
   const [loadingPhotoId, setLoadingPhotoId] = useState<string>();
   const sortedEntries = useMemo(() => sortRanking(entries, tab), [entries, tab]);
 
@@ -72,7 +72,7 @@ export function RankingScreen({ entries, currentUserId, loading, error, onRetry,
         : latestCatches.length === 0 ? <div className="rounded-2xl border border-dashed border-slate-800 p-8 text-center text-sm text-slate-400">Todavía no hay capturas.</div>
         : <ol className="space-y-3">{latestCatches.map((entry) => (
           <li key={entry.id} className="overflow-hidden rounded-2xl border border-slate-800 bg-slate-900">
-            {photoUrls[entry.id] ? <img src={photoUrls[entry.id]} alt={`Captura de ${entry.species}`} className="max-h-80 w-full object-cover" /> : entry.photoPath && <button type="button" disabled={loadingPhotoId === entry.id} onClick={async () => { setLoadingPhotoId(entry.id); const { data } = await supabase.storage.from('catch-photos').createSignedUrl(entry.photoPath!, 3600); if (data?.signedUrl) setPhotoUrls((prev) => ({ ...prev, [entry.id]: data.signedUrl })); setLoadingPhotoId(undefined); }} className="flex h-32 w-full flex-col items-center justify-center gap-2 bg-slate-800/60 text-sm font-semibold text-sky-300">{loadingPhotoId === entry.id ? <Loader2 className="h-6 w-6 animate-spin" /> : <Image className="h-6 w-6" />}{loadingPhotoId === entry.id ? 'Cargando foto...' : 'Ver foto'}</button>}
+            {photoUrls[entry.id] ? <img src={photoUrls[entry.id]} alt={`Captura de ${entry.species}`} className="max-h-80 w-full object-cover" /> : entry.photoPath && <button type="button" disabled={loadingPhotoId === entry.id} onClick={async () => { setLoadingPhotoId(entry.id); const url = await getCachedSignedUrl('catch-photos', entry.photoPath!); if (url) setPhotoUrls((prev) => ({ ...prev, [entry.id]: url })); setLoadingPhotoId(undefined); }} className="flex h-32 w-full flex-col items-center justify-center gap-2 bg-slate-800/60 text-sm font-semibold text-sky-300">{loadingPhotoId === entry.id ? <Loader2 className="h-6 w-6 animate-spin" /> : <Image className="h-6 w-6" />}{loadingPhotoId === entry.id ? 'Cargando foto...' : 'Ver foto'}</button>}
             <div className="flex items-center gap-3 p-3">
               {entry.avatarPath ? <img src={entry.avatarPath} alt="" className="h-10 w-10 rounded-full object-cover" /> : <div className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-800 font-bold text-slate-400">{entry.displayName.slice(0,1).toUpperCase()}</div>}
               <div className="min-w-0 flex-1"><p className="font-semibold text-white">{entry.species}{entry.weightKg != null ? ` · ${formatWeight(entry.weightKg)}` : ''}{entry.lengthCm != null ? ` · ${entry.lengthCm} cm` : ''}</p><p className="truncate text-xs text-slate-400">{entry.displayName}{entry.userId === currentUserId ? ' · Tú' : ''} · {new Date(entry.caughtAt ?? entry.createdAt).toLocaleDateString('es-ES')}</p></div>
