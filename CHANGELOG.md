@@ -2,6 +2,10 @@
 
 Historial de versiones en lenguaje para usuarios. Estas notas se pueden copiar tal cual para compartirlas, por ejemplo en WhatsApp.
 
+## 1.11.0 — 28 de diciembre de 2026
+
+- 🎣 Nuevas estadísticas por señuelo en Stats: capturas y peso total por señuelo.
+
 ## 1.10.0 — 28 de diciembre de 2026
 
 - 🐠 Nueva pecera personal en Stats: tus capturas nadan con la forma de su especie.
