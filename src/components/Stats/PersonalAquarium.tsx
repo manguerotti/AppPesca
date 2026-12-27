@@ -28,13 +28,12 @@ export function PersonalAquarium({ catches, onClose }: { catches: CatchLog[]; on
   const visible = useMemo(() => [...catches].sort((a,b)=>(b.weightKg??0)-(a.weightKg??0)).slice(0,40), [catches]);
   const [selected, setSelected] = useState<CatchLog | null>(null);
   return (
-    <div className="fixed inset-0 z-[80] overflow-hidden bg-gradient-to-b from-sky-500 via-sky-800 to-slate-950" role="dialog" aria-label="Mi pecera">
+    <div className="fixed inset-0 z-[80] overflow-hidden bg-cover bg-center" style={{ backgroundImage: `url(${new Date().getHours() >= 20 || new Date().getHours() < 7 ? '/aquarium/fondo-pecera-noche.jpg' : '/aquarium/fondo-pecera.jpg'})` }} role="dialog" aria-label="Mi pecera">
       <header className="relative z-10 flex items-center justify-between p-4 text-white">
         <div><h2 className="text-xl font-black">🐠 Mi pecera</h2><p className="text-sm text-sky-100">{catches.length} capturas · {new Set(catches.map(c=>normalize(c.species))).size} especies</p></div>
         <button onClick={onClose} aria-label="Cerrar pecera" className="rounded-full bg-slate-950/50 p-2"><X className="h-6 w-6"/></button>
       </header>
       {Array.from({length:28}).map((_,i)=><span key={i} className="aquarium-bubble" style={{left:`${(i*37)%96}%`,bottom:`${(i*23)%70}%`,width:5+(i%5)*3,height:5+(i%5)*3,animationDelay:`${(i%9)*0.7}s`}} />)}
-      <div className="absolute inset-x-0 bottom-0 h-24 bg-[#c2a469]" />
       {visible.map((item,i)=>{
         const size = Math.min(118, Math.max(52, 58 + (item.weightKg ?? 0.4) * 16));
         const left = 4 + ((i * 29) % 78); const top = 15 + ((i * 17) % 62); const reverse = i % 2 === 1;

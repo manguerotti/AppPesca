@@ -103,6 +103,7 @@ const logoAssetsPlugin = (): PluginOption => ({
     }
     const choco = readFileSync(new URL('./src/assets/aquarium/choco.png.b64', import.meta.url), 'utf8');
     this.emitFile({ type: 'asset', fileName: 'aquarium/choco.png', source: Buffer.from(choco, 'base64') });
+    for (const name of ['fondo-pecera.jpg', 'fondo-pecera-noche.jpg']) { const encoded = readFileSync(new URL(`./src/assets/aquarium/${name}.b64`, import.meta.url), 'utf8'); this.emitFile({ type: 'asset', fileName: `aquarium/${name}`, source: Buffer.from(encoded, 'base64') }); }
     const video = readFileSync(new URL('./src/assets/easter/fish-easter-egg.webm.b64', import.meta.url), 'utf8');
     this.emitFile({ type: 'asset', fileName: 'fish-easter-egg.webm', source: Buffer.from(video, 'base64') });
   },
