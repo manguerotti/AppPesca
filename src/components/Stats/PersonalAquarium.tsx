@@ -45,7 +45,7 @@ export function PersonalAquarium({ catches, onClose }: { catches: CatchLog[]; on
         const zoneTop = shape === 'octopus' || shape === 'lobster' ? 78 : shape === 'cuttlefish' || shape === 'eel' ? 64 : shape === 'squid' ? 42 : top;
         const behavior = shape === 'squid' ? 'aquarium-jet' : shape === 'octopus' || shape === 'lobster' ? 'aquarium-crawl' : shape === 'eel' ? 'aquarium-undulate' : shape === 'cuttlefish' ? 'aquarium-hover' : fast ? 'aquarium-fast' : 'aquarium-animal';
         return <button key={item.id} onClick={()=>setSelected(item)} aria-label={`${item.species} en la pecera`} className={`${behavior} absolute`} style={{left:`${left}%`,top:`${zoneTop}%`,width:size,height:size*0.72,animationDuration:`${fast ? 3.5 : shape === 'octopus' || shape === 'lobster' ? 12 : 7+(i%6)}s`,animationDelay:`${-(i%7)}s`,transform:reverse?'scaleX(-1)':'none'}}>
-          {shape === 'cuttlefish' ? <img src="/aquarium/choco.png" alt="" className="h-full w-full object-contain drop-shadow-lg" /> : <Animal shape={shape} color={color}/>}
+          {['choco','sepia','caballa'].includes(normalize(item.species)) ? <img src={`/aquarium/${normalize(item.species)==='caballa'?'caballa':'choco'}.png`} alt="" className="h-full w-full object-contain drop-shadow-lg" /> : <Animal shape={shape} color={color}/>}
         </button>;
       })}
       {selected && <div className="absolute inset-x-4 bottom-24 z-20 rounded-3xl bg-slate-950/90 p-4 text-white shadow-2xl">
