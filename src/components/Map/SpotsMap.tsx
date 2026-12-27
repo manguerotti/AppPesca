@@ -50,9 +50,9 @@ export function SpotsMap({
   onMapClick,
 }: SpotsMapProps) {
   const [layer, setLayer] = useState<'dark' | 'satellite'>(() => localStorage.getItem('apppesca-map-base') === 'satellite' ? 'satellite' : 'dark');
-  const [overlays, setOverlays] = useState<Record<'nautical' | 'bathymetry' | 'substrate', boolean>>(() => { try { return { nautical: false, bathymetry: false, substrate: false, ...JSON.parse(localStorage.getItem('apppesca-map-overlays') ?? '{}') }; } catch { return { nautical: false, bathymetry: false, substrate: false }; } });
+  const [overlays, setOverlays] = useState<Record<'bathymetry' | 'substrate', boolean>>(() => { try { return { bathymetry: false, substrate: false, ...JSON.parse(localStorage.getItem('apppesca-map-overlays') ?? '{}') }; } catch { return { bathymetry: false, substrate: false }; } });
   const [layersOpen, setLayersOpen] = useState(false);
-  const toggleOverlay = (key: 'nautical' | 'bathymetry' | 'substrate') => setOverlays((prev) => { const next = { ...prev, [key]: !prev[key] }; localStorage.setItem('apppesca-map-overlays', JSON.stringify(next)); return next; });
+  const toggleOverlay = (key: 'bathymetry' | 'substrate') => setOverlays((prev) => { const next = { ...prev, [key]: !prev[key] }; localStorage.setItem('apppesca-map-overlays', JSON.stringify(next)); return next; });
   const [confirming, setConfirming] = useState<Spot>();
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState('');
@@ -90,7 +90,6 @@ export function SpotsMap({
         />
         {overlays.bathymetry && <WMSTileLayer url="https://ows.emodnet-bathymetry.eu/wms" layers="emodnet:mean_multicolour" format="image/png" transparent opacity={0.65} attribution="EMODnet Bathymetry" />}
         {overlays.substrate && <WMSTileLayer url="https://drive.emodnet-geology.eu/geoserver/gtk/wms" layers="seabed_substrate_250k" format="image/png" transparent opacity={0.55} attribution="EMODnet Geology" />}
-        {overlays.nautical && <TileLayer url="https://tiles.openseamap.org/seamark/{z}/{x}/{y}.png" attribution="&copy; OpenSeaMap contributors" opacity={0.9} />}
 
         {spots.map((spot) => (
           <Marker
@@ -121,16 +120,15 @@ export function SpotsMap({
           <p className="mb-2 text-xs font-bold text-white">Base</p>
           {(['dark','satellite'] as const).map((id) => <button key={id} type="button" onClick={() => { setLayer(id); localStorage.setItem('apppesca-map-base', id); }} className={`mb-1.5 w-full rounded-lg px-2.5 py-2 text-left text-xs font-semibold ${layer === id ? 'bg-sky-500 text-slate-950' : 'bg-slate-800 text-slate-300'}`}>{id === 'dark' ? '✓ Normal' : '✓ Satélite'}</button>)}
           <p className="mb-2 mt-3 text-xs font-bold text-white">Superpuestas</p>
-          {([['nautical','Náutica'],['bathymetry','Batimetría'],['substrate','Tipo de fondo']] as const).map(([id,label]) => <button key={id} type="button" aria-pressed={overlays[id]} onClick={() => toggleOverlay(id)} className={`mb-1.5 w-full rounded-lg px-2.5 py-2 text-left text-xs font-semibold ${overlays[id] ? 'bg-sky-500 text-slate-950' : 'bg-slate-800 text-slate-300'}`}>{overlays[id] ? '✓ ' : '○ '}{label}</button>)}
+          {([['bathymetry','Batimetría'],['substrate','Tipo de fondo']] as const).map(([id,label]) => <button key={id} type="button" aria-pressed={overlays[id]} onClick={() => toggleOverlay(id)} className={`mb-1.5 w-full rounded-lg px-2.5 py-2 text-left text-xs font-semibold ${overlays[id] ? 'bg-sky-500 text-slate-950' : 'bg-slate-800 text-slate-300'}`}>{overlays[id] ? '✓ ' : '○ '}{label}</button>)}
         </div>}
         <button type="button" onClick={onOpenAddSpot} className="flex items-center gap-1.5 rounded-xl bg-sky-500 px-3 py-2 text-xs font-semibold text-slate-950 shadow-lg hover:bg-sky-400"><Plus className="h-4 w-4" />Nuevo spot</button>
       </div>
-      {(overlays.bathymetry || overlays.substrate || overlays.nautical) && (
+      {(overlays.bathymetry || overlays.substrate) && (
         <div className="absolute bottom-3 left-3 z-[1000] max-w-[230px] rounded-2xl border border-slate-700 bg-slate-950/90 p-3 text-[11px] text-slate-200 shadow-2xl backdrop-blur">
           <p className="mb-2 text-xs font-bold text-white">Leyenda</p>
           {overlays.bathymetry && <div className="mb-2"><p className="mb-1 font-semibold">Profundidad</p><div className="flex overflow-hidden rounded"><span className="h-2 flex-1 bg-sky-200"/><span className="h-2 flex-1 bg-sky-400"/><span className="h-2 flex-1 bg-sky-600"/><span className="h-2 flex-1 bg-blue-900"/></div><div className="mt-1 flex justify-between text-slate-400"><span>Poco</span><span>Mucho</span></div></div>}
           {overlays.substrate && <div className="mb-1"><p className="mb-1 font-semibold">Tipo de fondo</p><div className="grid grid-cols-2 gap-x-3 gap-y-1"><span>🪨 Roca</span><span>🟤 Grueso</span><span>🟡 Arena</span><span>🟫 Fango</span><span>⚪ Mixto</span></div></div>}
-          {overlays.nautical && <p className="mt-1 text-slate-300">⚓ Señales y balizas náuticas</p>}
         </div>
       )}
     </div>
