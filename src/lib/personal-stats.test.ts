@@ -46,6 +46,7 @@ describe('calculatePersonalStats', () => {
     expect(stats.biggestCatch?.species).toBe('Lubina');
     expect(stats.bySpecies[0]).toEqual({ label: 'Lubina', count: 2, totalWeightKg: 2 });
     expect(stats.bySpot[0].label).toBe('Samil');
+    expect(stats.byLure[0]).toEqual({ label: 'Minnow', count: 3, totalWeightKg: 2.3 });
     expect(stats.byMonth.map((group) => group.label)).toEqual(['2026-04', '2026-05']);
     expect(stats.byTideState[0].label).toBe('Subiendo');
     expect(stats.byMoonPhase[0].label).toBe('Luna llena');
