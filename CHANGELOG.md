@@ -2,6 +2,12 @@
 
 Historial de versiones en lenguaje para usuarios. Estas notas se pueden copiar tal cual para compartirlas, por ejemplo en WhatsApp.
 
+## [1.9.0] - 2026-12-27
+
+- 🗺️ Nuevas capas del mapa: batimetría, tipo de fondo y temperatura del agua.
+- 📍 Mapa más bajo para llegar mejor a tus spots guardados.
+- 🐟 Easter egg al tocar el pez de la cabecera.
+
 ## [1.8.0] - 2026-12-27
 
 - 🐟 Nuevo logo de la app: el pez llega a Marea & Caña.
