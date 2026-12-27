@@ -2,6 +2,39 @@
 
 Historial de versiones en lenguaje para usuarios. Estas notas se pueden copiar tal cual para compartirlas, por ejemplo en WhatsApp.
 
+## [1.9.0] - 2026-12-27
+
+- 🗺️ Nuevas capas del mapa: batimetría, tipo de fondo y temperatura del agua.
+- 📍 Mapa más bajo para llegar mejor a tus spots guardados.
+- 🐟 Easter egg al tocar el pez de la cabecera.
+
+## [1.8.0] - 2026-12-27
+
+- 🐟 Nuevo logo de la app: el pez llega a Marea & Caña.
+- ✨ Cabecera renovada solo con el pez, sin texto.
+
+## [1.7.2] - 2026-12-27
+
+- 📸 Las fotos ya vistas quedan en caché y no se vuelven a descargar al cambiar de pestaña.
+- ⚡ Avatares también cacheados para ahorrar datos.
+
+## [1.7.1] - 2026-12-26
+
+- 💬 Se ve cuántos comentarios tiene cada captura sin abrirlos.
+- 🎣 Reacciones y comentarios también en tu pantalla de Capturas.
+
+## [1.7.0] - 2026-12-26
+
+- 💬 Ahora puedes comentar las capturas de tus amigos.
+- 🎣 Reacciona a las capturas con 🎣, 🔥, 👏 o 😮.
+- 🕒 Las últimas capturas se ordenan por fecha de captura entre todos los usuarios.
+
+## [1.6.0] - 2026-12-26
+
+- 🏆 En Ranking ahora puedes ver las últimas capturas de todos los usuarios.
+- 📸 Las fotos se cargan solo al pulsar «Ver foto», para ahorrar datos.
+- 🗜️ Las fotos nuevas se comprimen antes de subirlas.
+
 ## [1.5.0] - 2026-12-26
 
 - 🕐 La previsión por horas ahora está arriba y cada hora muestra su índice de pesca en un círculo.

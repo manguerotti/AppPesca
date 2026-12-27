@@ -20,12 +20,16 @@ import { getAvatarPath, profileRowToProfile, type ProfileRow, type UserProfile }
 import { SpotComparisonScreen } from './components/Compare/SpotComparisonScreen';
 import { AddCatchModal } from './components/CatchLog/AddCatchModal';
 import { AuthModal } from './components/Auth/AuthModal';
+import { FishEasterEgg } from './components/FishEasterEgg';
 import { BottomNav, type AppTab } from './components/Layout/BottomNav';
 import type { CatchLog, Spot, SpotType } from './types/fishing';
 import { isUuid } from './lib/catch-validation';
 import { getCatchPhotoPath } from './lib/catch-photo';
+import { compressImage } from './lib/image-compression';
+import { getCachedSignedUrl } from './lib/signed-url-cache';
 import { resolveCatchConditions } from './lib/catch-conditions';
 import { rankingRowToEntry, type RankingEntry, type RankingRow } from './lib/ranking';
+import { latestCatchRowToEntry, sortLatestCatches, type LatestCatch, type LatestCatchRow } from './lib/latest-catches';
 import { getNextSelectedSpotId, getSpotCatchCount, getSpotDeletionBlockMessage } from './lib/spot-deletion';
 import {
   getForecastDayKeys,
@@ -191,6 +195,7 @@ function catchLogToSupabase(entry: CatchLog, userId: string): Omit<CatchRow, 'cr
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<AppTab>('dashboard');
+  const [easterEggOpen, setEasterEggOpen] = useState(false);
 
   const [spots, setSpots] = useState<Spot[]>(DEFAULT_SPOTS);
   const [catches, setCatches] = useState<CatchLog[]>([]);
@@ -211,6 +216,9 @@ export default function App() {
   const [rankingLoading, setRankingLoading] = useState(false);
   const [rankingError, setRankingError] = useState('');
   const [rankingReloadKey, setRankingReloadKey] = useState(0);
+  const [latestCatches, setLatestCatches] = useState<LatestCatch[]>([]);
+  const [latestLoading, setLatestLoading] = useState(false);
+  const [latestError, setLatestError] = useState('');
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [profileLoading, setProfileLoading] = useState(false);
   const [profileError, setProfileError] = useState('');
@@ -416,7 +424,7 @@ export default function App() {
 
 
   useEffect(() => {
-    if (!userId || activeTab !== 'profile') return;
+    if (!userId) return;
     let cancelled = false;
     setProfileLoading(true);
     setProfileError('');
@@ -428,8 +436,7 @@ export default function App() {
       } else if (data) {
         const loaded = profileRowToProfile(data as ProfileRow);
         if (loaded.avatarPath) {
-          const { data: signed } = await supabase.storage.from('profile-avatars').createSignedUrl(loaded.avatarPath, 3600);
-          loaded.avatarUrl = signed?.signedUrl ?? null;
+          loaded.avatarUrl = await getCachedSignedUrl('profile-avatars', loaded.avatarPath) ?? null;
         }
         if (!cancelled) setProfile(loaded);
       } else {
@@ -438,13 +445,15 @@ export default function App() {
       if (!cancelled) setProfileLoading(false);
     });
     return () => { cancelled = true; };
-  }, [activeTab, userId]);
+  }, [userId]);
 
   useEffect(() => {
     if (!userId || activeTab !== 'ranking') return;
     let cancelled = false;
     setRankingLoading(true);
     setRankingError('');
+    setLatestLoading(true);
+    setLatestError('');
 
     supabase.rpc('get_catch_ranking').then(async ({ data, error: rankingRpcError }) => {
       if (cancelled) return;
@@ -456,12 +465,27 @@ export default function App() {
         const entries = ((data ?? []) as RankingRow[]).map(rankingRowToEntry);
         await Promise.all(entries.map(async (entry) => {
           if (!entry.avatarPath) return;
-          const { data: signed } = await supabase.storage.from('profile-avatars').createSignedUrl(entry.avatarPath, 3600);
-          entry.avatarPath = signed?.signedUrl ?? null;
+          entry.avatarPath = await getCachedSignedUrl('profile-avatars', entry.avatarPath) ?? null;
         }));
         if (!cancelled) setRankingEntries(entries);
       }
       setRankingLoading(false);
+    });
+
+    supabase.rpc('get_latest_catches', { max_rows: 50 }).then(async ({ data, error: latestRpcError }) => {
+      if (cancelled) return;
+      if (latestRpcError) {
+        console.error('Error cargando últimas capturas:', latestRpcError);
+        setLatestCatches([]);
+        setLatestError('No se pudieron cargar las últimas capturas. Comprueba que la migración de Supabase está aplicada.');
+      } else {
+        const entries = sortLatestCatches(((data ?? []) as LatestCatchRow[]).map(latestCatchRowToEntry));
+        await Promise.all(entries.map(async (entry) => {
+          if (entry.avatarPath) entry.avatarPath = await getCachedSignedUrl('profile-avatars', entry.avatarPath) ?? null;
+        }));
+        if (!cancelled) setLatestCatches(entries);
+      }
+      if (!cancelled) setLatestLoading(false);
     });
 
     return () => {
@@ -616,7 +640,8 @@ export default function App() {
     setSpots((prev) => prev.filter((item) => item.id !== spot.id));
   };
 
-  const handleAddCatch = async (entry: CatchLog, photo?: File) => {
+  const handleAddCatch = async (entry: CatchLog, originalPhoto?: File) => {
+    const photo = originalPhoto ? await compressImage(originalPhoto) : undefined;
     if (!userId) throw new Error('Inicia sesión para registrar una captura.');
     if (!isUuid(entry.spotId)) {
       throw new Error('El lugar seleccionado no tiene un identificador válido. Recarga la aplicación e inténtalo de nuevo.');
@@ -646,7 +671,8 @@ export default function App() {
     setCatches((prev) => [entryToSave, ...prev]);
   };
 
-  const handleUpdateCatch = async (entry: CatchLog, photo?: File, removeExistingPhoto = false) => {
+  const handleUpdateCatch = async (entry: CatchLog, originalPhoto?: File, removeExistingPhoto = false) => {
+    const photo = originalPhoto ? await compressImage(originalPhoto) : undefined;
     if (!userId) throw new Error('Inicia sesión para editar una captura.');
     if (!isUuid(entry.spotId)) throw new Error('El lugar seleccionado no tiene un identificador válido.');
 
@@ -722,7 +748,8 @@ export default function App() {
     setCatches((prev) => prev.filter((entry) => entry.id !== catchId));
   };
 
-  const handleSaveProfile = async (displayName: string, avatar?: File, removeAvatar = false) => {
+  const handleSaveProfile = async (displayName: string, originalAvatar?: File, removeAvatar = false) => {
+    const avatar = originalAvatar ? await compressImage(originalAvatar, 512, 0.85) : undefined;
     if (!userId) throw new Error('Inicia sesión para guardar tu perfil.');
     let avatarPath = removeAvatar ? null : profile?.avatarPath ?? null;
     let uploadedPath: string | null = null;
@@ -743,8 +770,7 @@ export default function App() {
     }
     const saved = profileRowToProfile(data as ProfileRow);
     if (saved.avatarPath) {
-      const { data: signed } = await supabase.storage.from('profile-avatars').createSignedUrl(saved.avatarPath, 3600);
-      saved.avatarUrl = signed?.signedUrl ?? null;
+      saved.avatarUrl = await getCachedSignedUrl('profile-avatars', saved.avatarPath) ?? null;
     }
     if (profile?.avatarPath && profile.avatarPath !== saved.avatarPath) {
       await supabase.storage.from('profile-avatars').remove([profile.avatarPath]);
@@ -762,13 +788,12 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-slate-950 pb-32 text-slate-100">
+      {easterEggOpen && <FishEasterEgg onClose={() => setEasterEggOpen(false)} />}
       {/* Cabecera superior con selector de spot */}
       <header className="sticky top-0 z-[1200] px-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-2 rounded-full border border-slate-700/70 bg-slate-950/65 px-4 py-2.5 shadow-2xl shadow-black/40 backdrop-blur-2xl">
-          <div className="flex items-center gap-2">
-            <span className="whitespace-nowrap text-sm font-bold tracking-tight text-white sm:text-base">
-              Marea &amp; Caña
-            </span>
+          <div className="flex items-center gap-1.5">
+            <button type="button" aria-label="Marea & Caña" onClick={() => setEasterEggOpen(true)} className="shrink-0 rounded-full transition hover:scale-105 active:scale-95"><img src="/header-logo.png" alt="" className="h-9 w-auto" /></button>
           </div>
 
           <div className="flex min-w-0 flex-1 items-center gap-1.5 rounded-full border border-slate-800 bg-slate-900 px-2.5 py-1.5 sm:flex-none">
@@ -949,18 +974,14 @@ export default function App() {
             spots={spots}
             onOpenAddCatch={() => { setEditingCatch(null); setIsAddCatchOpen(true); }}
             currentUserId={userId}
+            currentDisplayName={(profile?.displayName && profile.displayName !== 'Anónimo' ? profile.displayName : rankingEntries.find((entry) => entry.userId === userId)?.displayName) ?? catches[0]?.author ?? 'Anónimo'}
             onDeleteCatch={handleDeleteCatch}
             onEditCatch={(catchItem) => {
               setEditingCatch(catchItem);
               setEditingCatchPhotoUrl(undefined);
               setIsAddCatchOpen(true);
               if (catchItem.photoUrl) {
-                supabase.storage
-                  .from('catch-photos')
-                  .createSignedUrl(catchItem.photoUrl, 60 * 60)
-                  .then(({ data, error }) => {
-                    if (!error) setEditingCatchPhotoUrl(data.signedUrl);
-                  });
+                void getCachedSignedUrl('catch-photos', catchItem.photoUrl).then(setEditingCatchPhotoUrl);
               }
             }}
           />
@@ -981,6 +1002,10 @@ export default function App() {
             loading={rankingLoading}
             error={rankingError}
             onRetry={() => setRankingReloadKey((key) => key + 1)}
+            latestCatches={latestCatches}
+            latestLoading={latestLoading}
+            latestError={latestError}
+            currentDisplayName={(profile?.displayName && profile.displayName !== 'Anónimo' ? profile.displayName : rankingEntries.find((entry) => entry.userId === userId)?.displayName) ?? catches[0]?.author ?? 'Anónimo'}
           />
         )}
       </main>
