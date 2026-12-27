@@ -789,10 +789,8 @@ export default function App() {
       {/* Cabecera superior con selector de spot */}
       <header className="sticky top-0 z-[1200] px-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-2 rounded-full border border-slate-700/70 bg-slate-950/65 px-4 py-2.5 shadow-2xl shadow-black/40 backdrop-blur-2xl">
-          <div className="flex items-center gap-2">
-            <span className="whitespace-nowrap text-sm font-bold tracking-tight text-white sm:text-base">
-              Marea &amp; Caña
-            </span>
+          <div className="flex items-center gap-1.5">
+            <img src="/header-logo.png" alt="Marea & Caña" className="h-9 w-auto shrink-0" />
           </div>
 
           <div className="flex min-w-0 flex-1 items-center gap-1.5 rounded-full border border-slate-800 bg-slate-900 px-2.5 py-1.5 sm:flex-none">
