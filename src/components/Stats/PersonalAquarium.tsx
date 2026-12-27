@@ -39,8 +39,10 @@ export function PersonalAquarium({ catches, onClose }: { catches: CatchLog[]; on
         const size = Math.min(118, Math.max(52, 58 + (item.weightKg ?? 0.4) * 16));
         const left = 4 + ((i * 29) % 78); const top = 15 + ((i * 17) % 62); const reverse = i % 2 === 1;
         const color = COLORS[normalize(item.species)] ?? '#7dd3fc';
-        return <button key={item.id} onClick={()=>setSelected(item)} aria-label={`${item.species} en la pecera`} className="aquarium-animal absolute" style={{left:`${left}%`,top:`${top}%`,width:size,height:size*0.72,animationDuration:`${7+(i%6)}s`,animationDelay:`${-(i%7)}s`,transform:reverse?'scaleX(-1)':'none'}}>
-          <Animal shape={speciesShape(item.species)} color={color}/>
+        const shape = speciesShape(item.species);
+        const zoneTop = shape === 'octopus' ? 76 : shape === 'cuttlefish' || shape === 'eel' ? 64 : top;
+        return <button key={item.id} onClick={()=>setSelected(item)} aria-label={`${item.species} en la pecera`} className="aquarium-animal absolute" style={{left:`${left}%`,top:`${zoneTop}%`,width:size,height:size*0.72,animationDuration:`${7+(i%6)}s`,animationDelay:`${-(i%7)}s`,transform:reverse?'scaleX(-1)':'none'}}>
+          {shape === 'cuttlefish' ? <img src="/aquarium/choco.png" alt="" className="h-full w-full object-contain drop-shadow-lg" /> : <Animal shape={shape} color={color}/>}
         </button>;
       })}
       {selected && <div className="absolute inset-x-4 bottom-24 z-20 rounded-3xl bg-slate-950/90 p-4 text-white shadow-2xl">
