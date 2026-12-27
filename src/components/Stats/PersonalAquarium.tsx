@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import type { CatchLog } from '../../types/fishing';
 
-type Shape = 'fish' | 'squid' | 'cuttlefish' | 'octopus' | 'eel';
+type Shape = 'fish' | 'squid' | 'cuttlefish' | 'octopus' | 'eel' | 'lobster';
 const COLORS: Record<string, string> = {
   lubina: '#94a3b8', dorada: '#fbbf24', sargo: '#e2e8f0', mujol: '#7dd3fc', caballa: '#38bdf8', jurel: '#a5b4fc',
   congrio: '#64748b', pulpo: '#f97316', calamar: '#f472b6', choco: '#d6b48c', sepia: '#d6b48c',
@@ -14,6 +14,7 @@ export function speciesShape(species: string): Shape {
   if (s.includes('calamar')) return 'squid';
   if (s.includes('choco') || s.includes('sepia')) return 'cuttlefish';
   if (s.includes('pulpo')) return 'octopus';
+  if (s.includes('bogavante') || s.includes('langosta')) return 'lobster';
   if (s.includes('congrio') || s.includes('anguila')) return 'eel';
   return 'fish';
 }
@@ -40,8 +41,10 @@ export function PersonalAquarium({ catches, onClose }: { catches: CatchLog[]; on
         const left = 4 + ((i * 29) % 78); const top = 15 + ((i * 17) % 62); const reverse = i % 2 === 1;
         const color = COLORS[normalize(item.species)] ?? '#7dd3fc';
         const shape = speciesShape(item.species);
-        const zoneTop = shape === 'octopus' ? 76 : shape === 'cuttlefish' || shape === 'eel' ? 64 : top;
-        return <button key={item.id} onClick={()=>setSelected(item)} aria-label={`${item.species} en la pecera`} className="aquarium-animal absolute" style={{left:`${left}%`,top:`${zoneTop}%`,width:size,height:size*0.72,animationDuration:`${7+(i%6)}s`,animationDelay:`${-(i%7)}s`,transform:reverse?'scaleX(-1)':'none'}}>
+        const fast = ['caballa','jurel'].includes(normalize(item.species));
+        const zoneTop = shape === 'octopus' || shape === 'lobster' ? 78 : shape === 'cuttlefish' || shape === 'eel' ? 64 : shape === 'squid' ? 42 : top;
+        const behavior = shape === 'squid' ? 'aquarium-jet' : shape === 'octopus' || shape === 'lobster' ? 'aquarium-crawl' : shape === 'eel' ? 'aquarium-undulate' : shape === 'cuttlefish' ? 'aquarium-hover' : fast ? 'aquarium-fast' : 'aquarium-animal';
+        return <button key={item.id} onClick={()=>setSelected(item)} aria-label={`${item.species} en la pecera`} className={`${behavior} absolute`} style={{left:`${left}%`,top:`${zoneTop}%`,width:size,height:size*0.72,animationDuration:`${fast ? 3.5 : shape === 'octopus' || shape === 'lobster' ? 12 : 7+(i%6)}s`,animationDelay:`${-(i%7)}s`,transform:reverse?'scaleX(-1)':'none'}}>
           {shape === 'cuttlefish' ? <img src="/aquarium/choco.png" alt="" className="h-full w-full object-contain drop-shadow-lg" /> : <Animal shape={shape} color={color}/>}
         </button>;
       })}
