@@ -101,6 +101,8 @@ const logoAssetsPlugin = (): PluginOption => ({
       const encoded = readFileSync(new URL(`./src/assets/logo/${name}.b64`, import.meta.url), 'utf8');
       this.emitFile({ type: 'asset', fileName: name, source: Buffer.from(encoded, 'base64') });
     }
+    const video = readFileSync(new URL('./src/assets/easter/fish-easter-egg.webm.b64', import.meta.url), 'utf8');
+    this.emitFile({ type: 'asset', fileName: 'fish-easter-egg.webm', source: Buffer.from(video, 'base64') });
   },
 });
 
