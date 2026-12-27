@@ -2,6 +2,10 @@
 
 Historial de versiones en lenguaje para usuarios. Estas notas se pueden copiar tal cual para compartirlas, por ejemplo en WhatsApp.
 
+## [1.9.1] - 2026-12-27
+
+- 🔄 La app instalada se actualiza sola cuando hay una versión nueva.
+
 ## [1.9.0] - 2026-12-27
 
 - 🗺️ Nuevas capas del mapa: batimetría, tipo de fondo y temperatura del agua.
