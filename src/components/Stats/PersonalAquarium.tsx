@@ -30,6 +30,7 @@ export function PersonalAquarium({ catches, onClose }: { catches: CatchLog[]; on
   const visible = useMemo(() => [...catches].sort((a,b)=>(b.weightKg??0)-(a.weightKg??0)).slice(0,40), [catches]);
   const [selected, setSelected] = useState<CatchLog | null>(null);
   const animalRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  useEffect(() => { const prev=document.body.style.overflow; document.body.style.overflow='hidden'; return ()=>{document.body.style.overflow=prev;}; }, []);
   useEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const W = window.innerWidth; const H = window.innerHeight;
@@ -67,10 +68,10 @@ export function PersonalAquarium({ catches, onClose }: { catches: CatchLog[]; on
     return () => cancelAnimationFrame(raf);
   }, [visible]);
   return createPortal(
-    <div className="fixed inset-0 z-[80] overflow-hidden bg-cover bg-center" style={{ backgroundImage: `url(${new Date().getHours() >= 20 || new Date().getHours() < 7 ? '/aquarium/fondo-pecera-noche.jpg' : '/aquarium/fondo-pecera.jpg'})` }} role="dialog" aria-label="Mi pecera">
-      <header className="relative z-10 flex items-center justify-between p-4 text-white">
+    <div className="fixed inset-0 z-[100] touch-none overflow-hidden overscroll-none bg-cover bg-center" style={{ backgroundImage: `url(${new Date().getHours() >= 20 || new Date().getHours() < 7 ? '/aquarium/fondo-pecera-noche.jpg' : '/aquarium/fondo-pecera.jpg'})` }} role="dialog" aria-label="Mi pecera">
+      <header className="relative z-30 flex items-center justify-between p-4 pt-[max(1rem,env(safe-area-inset-top))] text-white">
         <div><h2 className="text-xl font-black">🐠 Mi pecera</h2><p className="text-sm text-sky-100">{catches.length} capturas · {new Set(catches.map(c=>normalize(c.species))).size} especies</p></div>
-        <button onClick={onClose} aria-label="Cerrar pecera" className="rounded-full bg-slate-950/50 p-2"><X className="h-6 w-6"/></button>
+        <button onClick={onClose} aria-label="Cerrar pecera" className="rounded-full bg-slate-950/70 p-3 shadow-lg"><X className="h-6 w-6"/></button>
       </header>
       {Array.from({length:28}).map((_,i)=><span key={i} className="aquarium-bubble" style={{left:`${(i*37)%96}%`,bottom:`${(i*23)%70}%`,width:5+(i%5)*3,height:5+(i%5)*3,animationDelay:`${(i%9)*0.7}s`}} />)}
       {visible.map((item,i)=>{
