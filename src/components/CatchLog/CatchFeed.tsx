@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Fish, Image, Loader2, Plus, Pencil, Share2, Trash2, Wind, Waves, X } from 'lucide-react';
 import type { CatchLog, Spot } from '../../types/fishing';
 import { getCachedSignedUrl, peekCachedSignedUrl } from '../../lib/signed-url-cache';
 import { ShareCatchModal } from './ShareCatchModal';
 import { CatchSocial } from '../Ranking/CatchSocial';
+import { DEFAULT_CATCH_FILTERS, filterAndSortCatches, type CatchFilters, type CatchSort } from '../../lib/catch-filters';
 
 interface CatchFeedProps {
   catches: CatchLog[];
@@ -23,6 +24,11 @@ export function CatchFeed({ catches, spots, currentUserId, onOpenAddCatch, onDel
   const [photoErrorId, setPhotoErrorId] = useState<string>();
   const [deleteError, setDeleteError] = useState('');
   const [deleting, setDeleting] = useState(false);
+  const [filters, setFilters] = useState<CatchFilters>(DEFAULT_CATCH_FILTERS);
+  const visible = useMemo(() => filterAndSortCatches(catches, filters), [catches, filters]);
+  const speciesOptions = useMemo(() => [...new Set(catches.map(c => c.species.trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es')), [catches]);
+  const lureOptions = useMemo(() => [...new Set(catches.map(c => c.baitOrLure?.trim()).filter(Boolean) as string[])].sort((a,b)=>a.localeCompare(b,'es')), [catches]);
+  const setFilter = (patch: Partial<CatchFilters>) => setFilters(prev => ({ ...prev, ...patch }));
 
   const getSpotName = (spotId: string) => spots.find((s) => s.id === spotId)?.name ?? 'Spot desconocido';
 
@@ -60,11 +66,30 @@ export function CatchFeed({ catches, spots, currentUserId, onOpenAddCatch, onDel
         </button>
       </div>
 
+      {catches.length > 0 && (
+        <div className="space-y-3 rounded-2xl border border-slate-800 bg-slate-900/70 p-3">
+          <div className="grid grid-cols-2 gap-2">
+            <select aria-label="Filtrar por especie" value={filters.species} onChange={e=>setFilter({species:e.target.value})} className="rounded-xl bg-slate-800 px-3 py-2 text-sm text-white"><option value="">Todas las especies</option>{speciesOptions.map(x=><option key={x} value={x}>{x}</option>)}</select>
+            <select aria-label="Filtrar por spot" value={filters.spotId} onChange={e=>setFilter({spotId:e.target.value})} className="rounded-xl bg-slate-800 px-3 py-2 text-sm text-white"><option value="">Todos los spots</option>{spots.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select>
+            <select aria-label="Filtrar por señuelo" value={filters.lure} onChange={e=>setFilter({lure:e.target.value})} className="rounded-xl bg-slate-800 px-3 py-2 text-sm text-white"><option value="">Todos los señuelos</option>{lureOptions.map(x=><option key={x} value={x}>{x}</option>)}</select>
+            <select aria-label="Ordenar capturas" value={filters.sort} onChange={e=>setFilter({sort:e.target.value as CatchSort})} className="rounded-xl bg-slate-800 px-3 py-2 text-sm text-white">
+              <option value="date-desc">Fecha: recientes primero</option><option value="date-asc">Fecha: antiguas primero</option>
+              <option value="weight-desc">Peso: mayor primero</option><option value="weight-asc">Peso: menor primero</option>
+              <option value="length-desc">Talla: mayor primero</option><option value="length-asc">Talla: menor primero</option>
+              <option value="species-asc">Especie: A-Z</option><option value="species-desc">Especie: Z-A</option>
+            </select>
+            <label className="text-xs text-slate-400">Desde<input aria-label="Fecha desde" type="date" value={filters.from} onChange={e=>setFilter({from:e.target.value})} className="mt-1 w-full rounded-xl bg-slate-800 px-3 py-2 text-sm text-white" /></label>
+            <label className="text-xs text-slate-400">Hasta<input aria-label="Fecha hasta" type="date" value={filters.to} onChange={e=>setFilter({to:e.target.value})} className="mt-1 w-full rounded-xl bg-slate-800 px-3 py-2 text-sm text-white" /></label>
+          </div>
+          <div className="flex items-center justify-between text-xs text-slate-400"><span>{visible.length} de {catches.length} capturas</span><button type="button" onClick={()=>setFilters(DEFAULT_CATCH_FILTERS)} className="font-semibold text-sky-300">Limpiar filtros</button></div>
+        </div>
+      )}
+
       {catches.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-slate-800 p-8 text-center text-sm text-slate-400">Todavía no hay capturas registradas. ¡Sube la primera!</div>
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2">
-          {catches.map((item) => (
+        visible.length === 0 ? <div className="rounded-2xl border border-dashed border-slate-800 p-8 text-center text-sm text-slate-400">Ninguna captura coincide con esos filtros.</div> : <div className="grid gap-3 sm:grid-cols-2">
+          {visible.map((item) => (
             <article key={item.id} className="overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/70">
               {photoUrls[item.id] ? <img src={photoUrls[item.id]} alt={`Captura de ${item.species}`} className="h-52 w-full object-cover" /> : item.photoUrl && (
                 <button type="button" onClick={() => void loadPhoto(item)} disabled={loadingPhotoId === item.id} className="flex h-32 w-full flex-col items-center justify-center gap-2 bg-slate-800/60 text-sm font-semibold text-sky-300">
