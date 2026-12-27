@@ -73,7 +73,7 @@ export function PersonalAquarium({ catches, onClose }: { catches: CatchLog[]; on
         <div><h2 className="text-xl font-black">🐠 Mi pecera</h2><p className="text-sm text-sky-100">{catches.length} capturas · {new Set(catches.map(c=>normalize(c.species))).size} especies</p></div>
         
       </header>
-      <button onClick={onClose} aria-label="Cerrar pecera" className="fixed right-4 top-[max(1rem,env(safe-area-inset-top))] z-50 flex h-12 w-12 items-center justify-center rounded-full bg-slate-950/80 text-2xl font-black text-white shadow-2xl ring-2 ring-white/70">✕</button>
+      <button onClick={onClose} aria-label="Cerrar pecera" className="fixed bottom-28 right-4 z-[120] flex h-12 w-12 items-center justify-center rounded-full bg-slate-950/80 text-2xl font-black text-white shadow-2xl ring-2 ring-white/70">✕</button>
       {Array.from({length:28}).map((_,i)=><span key={i} className="aquarium-bubble" style={{left:`${(i*37)%96}%`,bottom:`${(i*23)%70}%`,width:5+(i%5)*3,height:5+(i%5)*3,animationDelay:`${(i%9)*0.7}s`}} />)}
       {visible.map((item,i)=>{
         const size = Math.min(118, Math.max(52, 58 + (item.weightKg ?? 0.4) * 16));
