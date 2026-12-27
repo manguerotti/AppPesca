@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import type { CatchLog } from '../../types/fishing';
@@ -29,6 +29,43 @@ function Animal({ shape, color }: { shape: Shape; color: string }) {
 export function PersonalAquarium({ catches, onClose }: { catches: CatchLog[]; onClose: () => void }) {
   const visible = useMemo(() => [...catches].sort((a,b)=>(b.weightKg??0)-(a.weightKg??0)).slice(0,40), [catches]);
   const [selected, setSelected] = useState<CatchLog | null>(null);
+  const animalRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const W = window.innerWidth; const H = window.innerHeight;
+    const agents = visible.map((item, i) => {
+      const shape = speciesShape(item.species); const fast = ['caballa','jurel'].includes(normalize(item.species));
+      const zone = shape === 'octopus' || shape === 'lobster' ? [0.76, 0.84] : shape === 'cuttlefish' || shape === 'eel' ? [0.58, 0.76] : shape === 'squid' ? [0.28, 0.62] : [0.16, 0.66];
+      const x = W * (0.08 + ((i * 29) % 78) / 100); const y = H * (zone[0] + ((i * 17) % 100) / 100 * (zone[1] - zone[0]));
+      return { x, y, vx: (i % 2 ? -1 : 1) * (fast ? 55 : 24), vy: 0, tx: x, ty: y, zone, fast, shape, phase: i * 1.7, pause: 0 };
+    });
+    let raf = 0; let last = performance.now();
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000); last = now;
+      agents.forEach((a, i) => {
+        if (Math.hypot(a.tx - a.x, a.ty - a.y) < 45 || Math.random() < dt * 0.08) {
+          a.tx = W * (0.05 + Math.random() * 0.82);
+          a.ty = H * (a.zone[0] + Math.random() * (a.zone[1] - a.zone[0]));
+          a.pause = a.shape === 'octopus' || a.shape === 'lobster' || a.shape === 'cuttlefish' ? Math.random() * 2.5 : Math.random() * 0.5;
+        }
+        const dx = a.tx - a.x; const dy = a.ty - a.y; const dist = Math.max(1, Math.hypot(dx, dy));
+        const speed = a.pause > 0 ? 0 : a.fast ? 72 : a.shape === 'squid' ? 48 : a.shape === 'octopus' || a.shape === 'lobster' ? 13 : a.shape === 'cuttlefish' ? 18 : 32;
+        a.pause = Math.max(0, a.pause - dt);
+        const pulse = a.shape === 'squid' ? 0.45 + Math.max(0, Math.sin(now / 420 + a.phase)) * 1.25 : 1;
+        a.vx += ((dx / dist) * speed * pulse - a.vx) * Math.min(1, dt * (a.fast ? 1.4 : 0.8));
+        a.vy += ((dy / dist) * speed * 0.72 - a.vy) * Math.min(1, dt * 0.9);
+        a.x = Math.max(8, Math.min(W - 130, a.x + a.vx * dt));
+        a.y = Math.max(H * a.zone[0], Math.min(H * a.zone[1], a.y + a.vy * dt + Math.sin(now / 650 + a.phase) * (a.shape === 'eel' ? 0.55 : 0.22)));
+        const el = animalRefs.current[i]; if (!el) return;
+        const flip = a.vx < -2 ? -1 : 1;
+        const tilt = Math.max(-14, Math.min(14, a.vy * 0.28)) * flip;
+        el.style.transform = `translate(${a.x}px, ${a.y}px) scaleX(${flip}) rotate(${tilt}deg)`;
+      });
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [visible]);
   return createPortal(
     <div className="fixed inset-0 z-[80] overflow-hidden bg-cover bg-center" style={{ backgroundImage: `url(${new Date().getHours() >= 20 || new Date().getHours() < 7 ? '/aquarium/fondo-pecera-noche.jpg' : '/aquarium/fondo-pecera.jpg'})` }} role="dialog" aria-label="Mi pecera">
       <header className="relative z-10 flex items-center justify-between p-4 text-white">
@@ -44,7 +81,7 @@ export function PersonalAquarium({ catches, onClose }: { catches: CatchLog[]; on
         const fast = ['caballa','jurel'].includes(normalize(item.species));
         const zoneTop = shape === 'octopus' || shape === 'lobster' ? 78 : shape === 'cuttlefish' || shape === 'eel' ? 64 : shape === 'squid' ? 42 : top;
         const behavior = shape === 'squid' ? 'aquarium-jet' : shape === 'octopus' || shape === 'lobster' ? 'aquarium-crawl' : shape === 'eel' ? 'aquarium-undulate' : shape === 'cuttlefish' ? 'aquarium-hover' : fast ? 'aquarium-fast' : 'aquarium-animal';
-        return <button key={item.id} onClick={()=>setSelected(item)} aria-label={`${item.species} en la pecera`} className={`${behavior} absolute`} style={{left:`${left}%`,top:`${zoneTop}%`,width:size,height:size*0.72,animationDuration:`${fast ? 3.5 : shape === 'octopus' || shape === 'lobster' ? 12 : 7+(i%6)}s`,animationDelay:`${-(i%7)}s`,transform:reverse?'scaleX(-1)':'none'}}>
+        return <button ref={el => { animalRefs.current[i] = el; }} key={item.id} onClick={()=>setSelected(item)} aria-label={`${item.species} en la pecera`} className="absolute left-0 top-0 will-change-transform" style={{width:size,height:size*0.72,transform:`translate(${left}vw, ${zoneTop}vh) scaleX(${reverse?-1:1})`}}>
           {true ? <img src={`/aquarium/${['choco','sepia'].includes(normalize(item.species)) ? 'choco' : ['caballa','pulpo','congrio','mujol','dorada','sargo','lubina','jurel','bogavante','calamar'].includes(normalize(item.species)) ? normalize(item.species) : 'pez-generico'}.png`} alt="" className="h-full w-full object-contain drop-shadow-lg" /> : <Animal shape={shape} color={color}/>}
         </button>;
       })}
