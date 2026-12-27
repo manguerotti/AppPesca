@@ -20,8 +20,6 @@ export function FishEasterEgg({ onClose }: { onClose: () => void }) {
           {step === 3 && <span className="easter-flame absolute right-2 top-0 text-4xl">🔥</span>}
           {step >= 4 && <span className="easter-smoke absolute right-0 top-0 text-4xl">💨</span>}
         </span>
-        <span className="block text-center text-lg font-bold text-white">{STEPS[step]}</span>
-        <span className="mt-1 block text-center text-xs text-slate-400">Toca para cerrar</span>
       </span>
     </button>
   );
