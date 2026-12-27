@@ -48,6 +48,10 @@ export function RankingScreen({ entries, currentUserId, loading, error, onRetry,
   const [photoUrls, setPhotoUrls] = useState<Record<string,string>>(() => Object.fromEntries(latestCatches.flatMap((entry) => { const url = entry.photoPath ? peekCachedSignedUrl('catch-photos', entry.photoPath) : undefined; return url ? [[entry.id, url]] : []; })));
   const [loadingPhotoId, setLoadingPhotoId] = useState<string>();
   const sortedEntries = useMemo(() => sortRanking(entries, tab), [entries, tab]);
+  const [latestSpecies, setLatestSpecies] = useState('');
+  const [onlyPhoto, setOnlyPhoto] = useState(false);
+  const latestSpeciesOptions = useMemo(() => [...new Set(latestCatches.map(c=>c.species.trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es')), [latestCatches]);
+  const visibleLatest = useMemo(() => latestCatches.filter(c=>(!latestSpecies||c.species.trim().toLowerCase()===latestSpecies.toLowerCase())&&(!onlyPhoto||Boolean(c.photoPath))), [latestCatches, latestSpecies, onlyPhoto]);
 
   return (
     <section className="space-y-4">
@@ -70,7 +74,12 @@ export function RankingScreen({ entries, currentUserId, loading, error, onRetry,
         latestLoading ? <div className="flex items-center justify-center gap-2 rounded-2xl border border-slate-800 bg-slate-900 p-8 text-sm text-slate-400"><Loader2 className="h-5 w-5 animate-spin" />Cargando capturas...</div>
         : latestError ? <div className="rounded-2xl border border-red-900/60 bg-red-950/30 p-6 text-center"><p className="text-sm text-red-200">{latestError}</p><button type="button" onClick={onRetry} className="mt-4 rounded-xl bg-sky-600 px-4 py-2 text-sm font-semibold text-white">Reintentar</button></div>
         : latestCatches.length === 0 ? <div className="rounded-2xl border border-dashed border-slate-800 p-8 text-center text-sm text-slate-400">Todavía no hay capturas.</div>
-        : <ol className="space-y-3">{latestCatches.map((entry) => (
+        : <div className="space-y-3">
+          <div className="space-y-3 rounded-2xl border border-slate-800 bg-slate-900/70 p-3">
+            <select aria-label="Filtrar últimas por especie" value={latestSpecies} onChange={e=>setLatestSpecies(e.target.value)} className="w-full rounded-xl bg-slate-800 px-3 py-2 text-sm text-white"><option value="">Todas las especies</option>{latestSpeciesOptions.map(x=><option key={x} value={x}>{x}</option>)}</select>
+            <div className="flex items-center justify-between text-xs text-slate-400"><label className="flex items-center gap-2 text-sm text-slate-200"><input type="checkbox" checked={onlyPhoto} onChange={e=>setOnlyPhoto(e.target.checked)} /> Solo con foto</label><span>{visibleLatest.length} de {latestCatches.length}</span><button type="button" onClick={()=>{setLatestSpecies('');setOnlyPhoto(false);}} className="font-semibold text-sky-300">Limpiar filtros</button></div>
+          </div>
+          {visibleLatest.length===0 ? <div className="rounded-2xl border border-dashed border-slate-800 p-8 text-center text-sm text-slate-400">Ninguna captura coincide con esos filtros.</div> : <ol className="space-y-3">{visibleLatest.map((entry) => (
           <li key={entry.id} className="overflow-hidden rounded-2xl border border-slate-800 bg-slate-900">
             {photoUrls[entry.id] ? <img src={photoUrls[entry.id]} alt={`Captura de ${entry.species}`} className="max-h-80 w-full object-cover" /> : entry.photoPath && <button type="button" disabled={loadingPhotoId === entry.id} onClick={async () => { setLoadingPhotoId(entry.id); const url = await getCachedSignedUrl('catch-photos', entry.photoPath!); if (url) setPhotoUrls((prev) => ({ ...prev, [entry.id]: url })); setLoadingPhotoId(undefined); }} className="flex h-32 w-full flex-col items-center justify-center gap-2 bg-slate-800/60 text-sm font-semibold text-sky-300">{loadingPhotoId === entry.id ? <Loader2 className="h-6 w-6 animate-spin" /> : <Image className="h-6 w-6" />}{loadingPhotoId === entry.id ? 'Cargando foto...' : 'Ver foto'}</button>}
             <div className="flex items-center gap-3 p-3">
@@ -78,7 +87,7 @@ export function RankingScreen({ entries, currentUserId, loading, error, onRetry,
               <div className="min-w-0 flex-1"><p className="font-semibold text-white">{entry.species}{entry.weightKg != null ? ` · ${formatWeight(entry.weightKg)}` : ''}{entry.lengthCm != null ? ` · ${entry.lengthCm} cm` : ''}</p><p className="truncate text-xs text-slate-400">{entry.displayName}{entry.userId === currentUserId ? ' · Tú' : ''} · {new Date(entry.caughtAt ?? entry.createdAt).toLocaleDateString('es-ES')}</p></div>
             </div>
             <CatchSocial catchId={entry.id} currentUserId={currentUserId} currentDisplayName={currentDisplayName} />
-          </li>))}</ol>
+          </li>))}</ol>}</div>
       ) : (<>
       <div className="grid grid-cols-3 gap-2" role="tablist" aria-label="Tipo de ranking">
         {TABS.map(({ id, label, icon: Icon }) => (
