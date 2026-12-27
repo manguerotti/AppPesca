@@ -35,10 +35,10 @@ export function PersonalAquarium({ catches, onClose }: { catches: CatchLog[]; on
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const W = window.innerWidth; const H = window.innerHeight;
     const agents = visible.map((item, i) => {
-      const shape = speciesShape(item.species); const fast = ['caballa','jurel'].includes(normalize(item.species));
-      const zone = shape === 'octopus' || shape === 'lobster' ? [0.76, 0.84] : shape === 'cuttlefish' || shape === 'eel' ? [0.58, 0.76] : shape === 'squid' ? [0.28, 0.62] : [0.16, 0.66];
+      const shape = speciesShape(item.species); const fast = ['caballa','jurel','xurel','pez aguja','aguja'].includes(normalize(item.species));
+      const sp = normalize(item.species); const zone = sp.includes('pintarroja') ? [0.72, 0.84] : sp.includes('faneca') ? [0.56, 0.76] : sp.includes('aguja') ? [0.14, 0.34] : shape === 'octopus' || shape === 'lobster' ? [0.76, 0.84] : shape === 'cuttlefish' || shape === 'eel' ? [0.58, 0.76] : shape === 'squid' ? [0.28, 0.62] : [0.16, 0.66];
       const x = W * (0.08 + ((i * 29) % 78) / 100); const y = H * (zone[0] + ((i * 17) % 100) / 100 * (zone[1] - zone[0]));
-      return { x, y, vx: (i % 2 ? -1 : 1) * (fast ? 55 : 24), vy: 0, tx: x, ty: y, zone, fast, shape, phase: i * 1.7, pause: 0 };
+      return { species: sp, x, y, vx: (i % 2 ? -1 : 1) * (fast ? 55 : 24), vy: 0, tx: x, ty: y, zone, fast, shape, phase: i * 1.7, pause: 0 };
     });
     let raf = 0; let last = performance.now();
     const tick = (now: number) => {
@@ -50,7 +50,7 @@ export function PersonalAquarium({ catches, onClose }: { catches: CatchLog[]; on
           a.pause = a.shape === 'octopus' || a.shape === 'lobster' || a.shape === 'cuttlefish' ? Math.random() * 2.5 : Math.random() * 0.5;
         }
         const dx = a.tx - a.x; const dy = a.ty - a.y; const dist = Math.max(1, Math.hypot(dx, dy));
-        const speed = a.pause > 0 ? 0 : a.fast ? 72 : a.shape === 'squid' ? 48 : a.shape === 'octopus' || a.shape === 'lobster' ? 13 : a.shape === 'cuttlefish' ? 18 : 32;
+        const speed = a.pause > 0 ? 0 : a.species.includes('pintarroja') ? 17 : a.species.includes('faneca') ? 24 : a.fast ? 72 : a.shape === 'squid' ? 48 : a.shape === 'octopus' || a.shape === 'lobster' ? 13 : a.shape === 'cuttlefish' ? 18 : 32;
         a.pause = Math.max(0, a.pause - dt);
         const pulse = a.shape === 'squid' ? 0.45 + Math.max(0, Math.sin(now / 420 + a.phase)) * 1.25 : 1;
         a.vx += ((dx / dist) * speed * pulse - a.vx) * Math.min(1, dt * (a.fast ? 1.4 : 0.8));
@@ -80,11 +80,11 @@ export function PersonalAquarium({ catches, onClose }: { catches: CatchLog[]; on
         const left = 4 + ((i * 29) % 78); const top = 15 + ((i * 17) % 62); const reverse = i % 2 === 1;
         const color = COLORS[normalize(item.species)] ?? '#7dd3fc';
         const shape = speciesShape(item.species);
-        const fast = ['caballa','jurel'].includes(normalize(item.species));
+        const fast = ['caballa','jurel','xurel','pez aguja','aguja'].includes(normalize(item.species));
         const zoneTop = shape === 'octopus' || shape === 'lobster' ? 78 : shape === 'cuttlefish' || shape === 'eel' ? 64 : shape === 'squid' ? 42 : top;
         const behavior = shape === 'squid' ? 'aquarium-jet' : shape === 'octopus' || shape === 'lobster' ? 'aquarium-crawl' : shape === 'eel' ? 'aquarium-undulate' : shape === 'cuttlefish' ? 'aquarium-hover' : fast ? 'aquarium-fast' : 'aquarium-animal';
         return <button ref={el => { animalRefs.current[i] = el; }} key={item.id} onClick={()=>setSelected(item)} aria-label={`${item.species} en la pecera`} className="absolute left-0 top-0 will-change-transform" style={{width:size,height:size*0.72,transform:`translate(${left}vw, ${zoneTop}vh) scaleX(${reverse?-1:1})`}}>
-          {true ? <img src={`/aquarium/${['choco','sepia'].includes(normalize(item.species)) ? 'choco' : ['caballa','pulpo','congrio','mujol','dorada','sargo','lubina','jurel','bogavante','calamar'].includes(normalize(item.species)) ? normalize(item.species) : 'pez-generico'}.png`} alt="" className="h-full w-full object-contain drop-shadow-lg" /> : <Animal shape={shape} color={color}/>}
+          {true ? <img src={`/aquarium/${['choco','sepia'].includes(normalize(item.species)) ? 'choco' : ['caballa','pulpo','congrio','mujol','dorada','sargo','lubina','jurel','bogavante','calamar','faneca','pintarroja'].includes(normalize(item.species)) ? normalize(item.species) === 'xurel' ? 'jurel' : normalize(item.species) : normalize(item.species).includes('aguja') ? 'pez-aguja' : 'pez-generico'}.png`} alt="" className="h-full w-full object-contain drop-shadow-lg" /> : <Animal shape={shape} color={color}/>}
         </button>;
       })}
       {selected && <div className="absolute inset-x-4 bottom-24 z-20 rounded-3xl bg-slate-950/90 p-4 text-white shadow-2xl">
