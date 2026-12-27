@@ -1,7 +1,7 @@
 /// <reference types="vite/client" />
 
 import { useState } from 'react';
-import { MapContainer, TileLayer, Marker, Popup, useMapEvents } from 'react-leaflet';
+import { MapContainer, TileLayer, WMSTileLayer, Marker, Popup, useMapEvents } from 'react-leaflet';
 import { Layers, MapPin, Pencil, Plus, Trash2, X } from 'lucide-react';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
@@ -49,7 +49,10 @@ export function SpotsMap({
   spotCatchCounts,
   onMapClick,
 }: SpotsMapProps) {
-  const [layer, setLayer] = useState<'dark' | 'satellite'>('dark');
+  const [layer, setLayer] = useState<'dark' | 'satellite'>(() => localStorage.getItem('apppesca-map-base') === 'satellite' ? 'satellite' : 'dark');
+  const [overlays, setOverlays] = useState<Record<'nautical' | 'bathymetry' | 'substrate', boolean>>(() => { try { return { nautical: false, bathymetry: false, substrate: false, ...JSON.parse(localStorage.getItem('apppesca-map-overlays') ?? '{}') }; } catch { return { nautical: false, bathymetry: false, substrate: false }; } });
+  const [layersOpen, setLayersOpen] = useState(false);
+  const toggleOverlay = (key: 'nautical' | 'bathymetry' | 'substrate') => setOverlays((prev) => { const next = { ...prev, [key]: !prev[key] }; localStorage.setItem('apppesca-map-overlays', JSON.stringify(next)); return next; });
   const [confirming, setConfirming] = useState<Spot>();
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState('');
@@ -85,6 +88,9 @@ export function SpotsMap({
             attribution={LAYERS[layer].attribution}
             className={layer === 'dark' ? 'dark-map-tiles' : ''}
         />
+        {overlays.bathymetry && <WMSTileLayer url="https://ows.emodnet-bathymetry.eu/wms" layers="emodnet:mean_multicolour" format="image/png" transparent opacity={0.65} attribution="EMODnet Bathymetry" />}
+        {overlays.substrate && <WMSTileLayer url="https://drive.emodnet-geology.eu/geoserver/gtk/wms" layers="seabed_substrate_250k" format="image/png" transparent opacity={0.55} attribution="EMODnet Geology" />}
+        {overlays.nautical && <TileLayer url="https://tiles.openseamap.org/seamark/{z}/{x}/{y}.png" attribution="&copy; OpenSeaMap contributors" opacity={0.9} />}
 
         {spots.map((spot) => (
           <Marker
@@ -109,24 +115,17 @@ export function SpotsMap({
       </MapContainer>
 
       {/* Controles flotantes */}
-      <div className="absolute right-3 top-3 z-[1000] flex flex-col gap-2">
-        <button
-          type="button"
-          onClick={() => setLayer((l) => (l === 'dark' ? 'satellite' : 'dark'))}
-          className="flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900/90 px-3 py-2 text-xs font-medium text-white shadow-lg backdrop-blur"
-        >
-          <Layers className="h-4 w-4 text-sky-400" />
-          {layer === 'dark' ? 'Satélite' : 'Mapa'}
-        </button>
-
-        <button
-          type="button"
-          onClick={onOpenAddSpot}
-          className="flex items-center gap-1.5 rounded-xl bg-sky-500 px-3 py-2 text-xs font-semibold text-slate-950 shadow-lg hover:bg-sky-400"
-        >
-          <Plus className="h-4 w-4" />
-          Nuevo spot
-        </button>
+      <div className="absolute right-3 top-3 z-[1000] flex flex-col items-end gap-2">
+        <button type="button" onClick={() => setLayersOpen((v) => !v)} className="flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900/90 px-3 py-2 text-xs font-medium text-white shadow-lg backdrop-blur"><Layers className="h-4 w-4 text-sky-400" />Capas</button>
+        {layersOpen && <div className="w-52 rounded-2xl border border-slate-700 bg-slate-950/95 p-3 shadow-2xl backdrop-blur">
+          <p className="mb-2 text-xs font-bold text-white">Base</p>
+          {(['dark','satellite'] as const).map((id) => <button key={id} type="button" onClick={() => { setLayer(id); localStorage.setItem('apppesca-map-base', id); }} className={`mb-1.5 w-full rounded-lg px-2.5 py-2 text-left text-xs font-semibold ${layer === id ? 'bg-sky-500 text-slate-950' : 'bg-slate-800 text-slate-300'}`}>{id === 'dark' ? '✓ Normal' : '✓ Satélite'}</button>)}
+          <p className="mb-2 mt-3 text-xs font-bold text-white">Superpuestas</p>
+          {([['nautical','Náutica'],['bathymetry','Batimetría'],['substrate','Tipo de fondo']] as const).map(([id,label]) => <button key={id} type="button" aria-pressed={overlays[id]} onClick={() => toggleOverlay(id)} className={`mb-1.5 w-full rounded-lg px-2.5 py-2 text-left text-xs font-semibold ${overlays[id] ? 'bg-sky-500 text-slate-950' : 'bg-slate-800 text-slate-300'}`}>{overlays[id] ? '✓ ' : '○ '}{label}</button>)}
+          {overlays.substrate && <div className="mt-2 space-y-1 text-[11px] text-slate-300"><p>🪨 Roca · 🟤 Sedimento grueso</p><p>🟡 Arena · 🟫 Fango · ⚪ Mixto</p></div>}
+          {overlays.bathymetry && <p className="mt-2 text-[11px] text-slate-400">Azul claro: menos profundidad. Azul oscuro: más profundidad.</p>}
+        </div>}
+        <button type="button" onClick={onOpenAddSpot} className="flex items-center gap-1.5 rounded-xl bg-sky-500 px-3 py-2 text-xs font-semibold text-slate-950 shadow-lg hover:bg-sky-400"><Plus className="h-4 w-4" />Nuevo spot</button>
       </div>
     </div>
 
