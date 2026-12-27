@@ -2,6 +2,11 @@
 
 Historial de versiones en lenguaje para usuarios. Estas notas se pueden copiar tal cual para compartirlas, por ejemplo en WhatsApp.
 
+## [1.8.0] - 2026-12-27
+
+- 🐟 Nuevo logo de la app: el pez llega a Marea & Caña.
+- ✨ Cabecera renovada solo con el pez, sin texto.
+
 ## [1.7.2] - 2026-12-27
 
 - 📸 Las fotos ya vistas quedan en caché y no se vuelven a descargar al cambiar de pestaña.
