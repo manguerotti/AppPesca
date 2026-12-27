@@ -41,3 +41,9 @@
 .easter-flame { animation: easter-flame 280ms ease-in-out infinite; }
 .easter-smoke { animation: easter-smoke 900ms ease-out both; }
 @media (prefers-reduced-motion: reduce) { .easter-fish,.easter-herb,.easter-paper-roll,.easter-joint-roll,.easter-joint-lit,.easter-flame,.easter-smoke { animation: none; } }
+
+@keyframes aquarium-swim { 0%,100% { translate: 0 0; } 50% { translate: 34px -14px; } }
+@keyframes aquarium-bubble { from { transform: translateY(0); opacity: .25; } to { transform: translateY(-72vh); opacity: .9; } }
+.aquarium-animal { animation: aquarium-swim ease-in-out infinite; }
+.aquarium-bubble { position: absolute; border: 1px solid rgba(224,242,254,.8); border-radius: 9999px; animation: aquarium-bubble 9s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .aquarium-animal,.aquarium-bubble { animation: none; } }
