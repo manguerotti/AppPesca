@@ -127,6 +127,10 @@ export function PersonalStatsScreen({ catches, spots }: PersonalStatsScreenProps
         <BarList groups={stats.bySpot} />
       </Section>
 
+      <Section title="Por señuelo" icon={Fish}>
+        <BarList groups={stats.byLure} />
+      </Section>
+
       <div className="grid gap-4 sm:grid-cols-2">
         <Section title="Por estado de marea" icon={Waves}>
           <BarList groups={stats.byTideState} />
