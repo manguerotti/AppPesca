@@ -97,7 +97,7 @@ export const tidesProxyPlugin = (): PluginOption => ({
 const logoAssetsPlugin = (): PluginOption => ({
   name: 'logo-assets',
   generateBundle() {
-    for (const name of ['pwa-icon.png', 'pwa-icon-192.png', 'apple-touch-icon.png', 'favicon.png']) {
+    for (const name of ['pwa-icon.png', 'pwa-icon-192.png', 'apple-touch-icon.png', 'favicon.png', 'header-logo.png']) {
       const encoded = readFileSync(new URL(`./src/assets/logo/${name}.b64`, import.meta.url), 'utf8');
       this.emitFile({ type: 'asset', fileName: name, source: Buffer.from(encoded, 'base64') });
     }
