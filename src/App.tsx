@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Loader2, MapPin, Plus } from 'lucide-react';
+import { Loader2, LogOut, MapPin, Plus, UserRound } from 'lucide-react';
 import { useSpotForecast } from './hooks/useSpotForecast';
 import { calculateFishingScore } from './lib/scoring';
 import { getSolunarData } from './lib/solunar';
@@ -816,16 +816,11 @@ export default function App() {
 
           {userId ? (
             <div className="flex shrink-0 items-center gap-2.5">
-              <button type="button" onClick={() => setActiveTab('profile')} className="text-xs font-medium text-sky-300 hover:text-sky-200">
-                Perfil
-              </button>
+              <button type="button" onClick={() => setActiveTab('profile')} aria-label="Perfil" title="Perfil" className="rounded-full bg-sky-500/20 p-2 text-sky-300 hover:bg-sky-500/35 hover:text-sky-100"><UserRound className="h-4 w-4" /></button>
               <button
                 type="button"
                 onClick={handleSignOut}
-                className="text-xs text-slate-400 hover:text-white"
-              >
-                Salir
-              </button>
+                aria-label="Salir" title="Salir" className="rounded-full bg-white/5 p-2 text-slate-300 hover:bg-white/10 hover:text-white"><LogOut className="h-4 w-4" /></button>
             </div>
           ) : (
             <button
