@@ -9,10 +9,10 @@ import type { Spot } from '../../types/fishing';
 import { getSpotDeletionBlockMessage } from '../../lib/spot-deletion';
 
 const markerIcon = L.icon({
-  iconUrl: '/marker-pesca.png',
-  iconSize: [40, 40],
-  iconAnchor: [20, 40],
-  popupAnchor: [0, -40],
+  iconUrl: '/spot-marker.png',
+  iconSize: [48, 48],
+  iconAnchor: [26, 48],
+  popupAnchor: [0, -48],
 });
 
 interface SpotsMapProps {
