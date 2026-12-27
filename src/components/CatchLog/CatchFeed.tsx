@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Fish, Image, Loader2, Plus, Pencil, Share2, Trash2, Wind, Waves, X } from 'lucide-react';
 import type { CatchLog, Spot } from '../../types/fishing';
-import { supabase } from '../../lib/supabase';
+import { getCachedSignedUrl, peekCachedSignedUrl } from '../../lib/signed-url-cache';
 import { ShareCatchModal } from './ShareCatchModal';
 import { CatchSocial } from '../Ranking/CatchSocial';
 
@@ -18,7 +18,7 @@ interface CatchFeedProps {
 export function CatchFeed({ catches, spots, currentUserId, onOpenAddCatch, onDeleteCatch, onEditCatch, currentDisplayName = 'Anónimo' }: CatchFeedProps) {
   const [confirming, setConfirming] = useState<CatchLog>();
   const [sharing, setSharing] = useState<CatchLog>();
-  const [photoUrls, setPhotoUrls] = useState<Record<string, string>>({});
+  const [photoUrls, setPhotoUrls] = useState<Record<string, string>>(() => Object.fromEntries(catches.flatMap((item) => { const url = item.photoUrl ? peekCachedSignedUrl('catch-photos', item.photoUrl) : undefined; return url ? [[item.id, url]] : []; })));
   const [loadingPhotoId, setLoadingPhotoId] = useState<string>();
   const [photoErrorId, setPhotoErrorId] = useState<string>();
   const [deleteError, setDeleteError] = useState('');
@@ -29,9 +29,9 @@ export function CatchFeed({ catches, spots, currentUserId, onOpenAddCatch, onDel
   const loadPhoto = async (item: CatchLog) => {
     if (!item.photoUrl || photoUrls[item.id]) return;
     setLoadingPhotoId(item.id); setPhotoErrorId(undefined);
-    const { data, error } = await supabase.storage.from('catch-photos').createSignedUrl(item.photoUrl, 60 * 60);
-    if (error || !data?.signedUrl) setPhotoErrorId(item.id);
-    else setPhotoUrls((prev) => ({ ...prev, [item.id]: data.signedUrl }));
+    const url = await getCachedSignedUrl('catch-photos', item.photoUrl);
+    if (!url) setPhotoErrorId(item.id);
+    else setPhotoUrls((prev) => ({ ...prev, [item.id]: url }));
     setLoadingPhotoId(undefined);
   };
 

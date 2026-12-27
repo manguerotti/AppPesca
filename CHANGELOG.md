@@ -2,6 +2,11 @@
 
 Historial de versiones en lenguaje para usuarios. Estas notas se pueden copiar tal cual para compartirlas, por ejemplo en WhatsApp.
 
+## [1.7.2] - 2026-12-27
+
+- 📸 Las fotos ya vistas quedan en caché y no se vuelven a descargar al cambiar de pestaña.
+- ⚡ Avatares también cacheados para ahorrar datos.
+
 ## [1.7.1] - 2026-12-26
 
 - 💬 Se ve cuántos comentarios tiene cada captura sin abrirlos.

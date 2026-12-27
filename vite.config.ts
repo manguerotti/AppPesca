@@ -104,6 +104,17 @@ export default defineConfig({
         maximumFileSizeToCacheInBytes: 10 * 1024 * 1024, // 10 MB para aceptar iconos grandes
         runtimeCaching: [
           {
+            urlPattern: /^https:\/\/[^/]+\.supabase\.co\/storage\/v1\/object\/sign\/.*/,
+            handler: 'CacheFirst',
+            method: 'GET',
+            options: {
+              cacheName: 'supabase-images-cache',
+              expiration: { maxEntries: 100, maxAgeSeconds: 7 * 24 * 60 * 60 },
+              cacheableResponse: { statuses: [0, 200] },
+              plugins: [{ cacheKeyWillBeUsed: async ({ request }: { request: Request }) => { const url = new URL(request.url); url.search = ''; return url.toString(); } }],
+            },
+          },
+          {
             urlPattern: /^https:\/\/abertos\.xunta\.gal\/.*/,
             handler: 'NetworkFirst',
             method: 'GET',

@@ -25,6 +25,7 @@ import type { CatchLog, Spot, SpotType } from './types/fishing';
 import { isUuid } from './lib/catch-validation';
 import { getCatchPhotoPath } from './lib/catch-photo';
 import { compressImage } from './lib/image-compression';
+import { getCachedSignedUrl } from './lib/signed-url-cache';
 import { resolveCatchConditions } from './lib/catch-conditions';
 import { rankingRowToEntry, type RankingEntry, type RankingRow } from './lib/ranking';
 import { latestCatchRowToEntry, sortLatestCatches, type LatestCatch, type LatestCatchRow } from './lib/latest-catches';
@@ -433,8 +434,7 @@ export default function App() {
       } else if (data) {
         const loaded = profileRowToProfile(data as ProfileRow);
         if (loaded.avatarPath) {
-          const { data: signed } = await supabase.storage.from('profile-avatars').createSignedUrl(loaded.avatarPath, 3600);
-          loaded.avatarUrl = signed?.signedUrl ?? null;
+          loaded.avatarUrl = await getCachedSignedUrl('profile-avatars', loaded.avatarPath) ?? null;
         }
         if (!cancelled) setProfile(loaded);
       } else {
@@ -463,8 +463,7 @@ export default function App() {
         const entries = ((data ?? []) as RankingRow[]).map(rankingRowToEntry);
         await Promise.all(entries.map(async (entry) => {
           if (!entry.avatarPath) return;
-          const { data: signed } = await supabase.storage.from('profile-avatars').createSignedUrl(entry.avatarPath, 3600);
-          entry.avatarPath = signed?.signedUrl ?? null;
+          entry.avatarPath = await getCachedSignedUrl('profile-avatars', entry.avatarPath) ?? null;
         }));
         if (!cancelled) setRankingEntries(entries);
       }
@@ -480,7 +479,7 @@ export default function App() {
       } else {
         const entries = sortLatestCatches(((data ?? []) as LatestCatchRow[]).map(latestCatchRowToEntry));
         await Promise.all(entries.map(async (entry) => {
-          if (entry.avatarPath) { const { data: signed } = await supabase.storage.from('profile-avatars').createSignedUrl(entry.avatarPath, 3600); entry.avatarPath = signed?.signedUrl ?? null; }
+          if (entry.avatarPath) entry.avatarPath = await getCachedSignedUrl('profile-avatars', entry.avatarPath) ?? null;
         }));
         if (!cancelled) setLatestCatches(entries);
       }
@@ -769,8 +768,7 @@ export default function App() {
     }
     const saved = profileRowToProfile(data as ProfileRow);
     if (saved.avatarPath) {
-      const { data: signed } = await supabase.storage.from('profile-avatars').createSignedUrl(saved.avatarPath, 3600);
-      saved.avatarUrl = signed?.signedUrl ?? null;
+      saved.avatarUrl = await getCachedSignedUrl('profile-avatars', saved.avatarPath) ?? null;
     }
     if (profile?.avatarPath && profile.avatarPath !== saved.avatarPath) {
       await supabase.storage.from('profile-avatars').remove([profile.avatarPath]);
@@ -982,12 +980,7 @@ export default function App() {
               setEditingCatchPhotoUrl(undefined);
               setIsAddCatchOpen(true);
               if (catchItem.photoUrl) {
-                supabase.storage
-                  .from('catch-photos')
-                  .createSignedUrl(catchItem.photoUrl, 60 * 60)
-                  .then(({ data, error }) => {
-                    if (!error) setEditingCatchPhotoUrl(data.signedUrl);
-                  });
+                void getCachedSignedUrl('catch-photos', catchItem.photoUrl).then(setEditingCatchPhotoUrl);
               }
             }}
           />
