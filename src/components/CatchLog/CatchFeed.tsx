@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
-import { Fish, Plus, Pencil, Share2, Trash2, Wind, Waves, X } from 'lucide-react';
+import { useState } from 'react';
+import { Fish, Image, Loader2, Plus, Pencil, Share2, Trash2, Wind, Waves, X } from 'lucide-react';
 import type { CatchLog, Spot } from '../../types/fishing';
-import { supabase } from '../../lib/supabase';
+import { getCachedSignedUrl, peekCachedSignedUrl } from '../../lib/signed-url-cache';
 import { ShareCatchModal } from './ShareCatchModal';
+import { CatchSocial } from '../Ranking/CatchSocial';
 
 interface CatchFeedProps {
   catches: CatchLog[];
@@ -11,30 +12,28 @@ interface CatchFeedProps {
   onOpenAddCatch: () => void;
   onDeleteCatch: (catchId: string) => Promise<void>;
   onEditCatch: (catchItem: CatchLog) => void;
+  currentDisplayName?: string;
 }
 
-export function CatchFeed({ catches, spots, currentUserId, onOpenAddCatch, onDeleteCatch, onEditCatch }: CatchFeedProps) {
+export function CatchFeed({ catches, spots, currentUserId, onOpenAddCatch, onDeleteCatch, onEditCatch, currentDisplayName = 'Anónimo' }: CatchFeedProps) {
   const [confirming, setConfirming] = useState<CatchLog>();
   const [sharing, setSharing] = useState<CatchLog>();
-  const [photoUrls, setPhotoUrls] = useState<Record<string, string>>({});
+  const [photoUrls, setPhotoUrls] = useState<Record<string, string>>(() => Object.fromEntries(catches.flatMap((item) => { const url = item.photoUrl ? peekCachedSignedUrl('catch-photos', item.photoUrl) : undefined; return url ? [[item.id, url]] : []; })));
+  const [loadingPhotoId, setLoadingPhotoId] = useState<string>();
+  const [photoErrorId, setPhotoErrorId] = useState<string>();
   const [deleteError, setDeleteError] = useState('');
   const [deleting, setDeleting] = useState(false);
 
   const getSpotName = (spotId: string) => spots.find((s) => s.id === spotId)?.name ?? 'Spot desconocido';
 
-  useEffect(() => {
-    let cancelled = false;
-    Promise.all(catches.map(async (item) => {
-      if (!item.photoUrl) return [item.id, ''] as const;
-      const { data, error } = await supabase.storage
-        .from('catch-photos')
-        .createSignedUrl(item.photoUrl, 60 * 60);
-      return [item.id, error ? '' : data.signedUrl] as const;
-    })).then((entries) => {
-      if (!cancelled) setPhotoUrls(Object.fromEntries(entries.filter(([, url]) => url)));
-    });
-    return () => { cancelled = true; };
-  }, [catches]);
+  const loadPhoto = async (item: CatchLog) => {
+    if (!item.photoUrl || photoUrls[item.id]) return;
+    setLoadingPhotoId(item.id); setPhotoErrorId(undefined);
+    const url = await getCachedSignedUrl('catch-photos', item.photoUrl);
+    if (!url) setPhotoErrorId(item.id);
+    else setPhotoUrls((prev) => ({ ...prev, [item.id]: url }));
+    setLoadingPhotoId(undefined);
+  };
 
   const confirmDelete = async () => {
     if (!confirming) return;
@@ -67,7 +66,12 @@ export function CatchFeed({ catches, spots, currentUserId, onOpenAddCatch, onDel
         <div className="grid gap-3 sm:grid-cols-2">
           {catches.map((item) => (
             <article key={item.id} className="overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/70">
-              {photoUrls[item.id] && <img src={photoUrls[item.id]} alt={`Captura de ${item.species}`} className="h-52 w-full object-cover" />}
+              {photoUrls[item.id] ? <img src={photoUrls[item.id]} alt={`Captura de ${item.species}`} className="h-52 w-full object-cover" /> : item.photoUrl && (
+                <button type="button" onClick={() => void loadPhoto(item)} disabled={loadingPhotoId === item.id} className="flex h-32 w-full flex-col items-center justify-center gap-2 bg-slate-800/60 text-sm font-semibold text-sky-300">
+                  {loadingPhotoId === item.id ? <Loader2 className="h-6 w-6 animate-spin" /> : <Image className="h-6 w-6" />}
+                  {loadingPhotoId === item.id ? 'Cargando foto...' : photoErrorId === item.id ? 'Reintentar foto' : 'Ver foto'}
+                </button>
+              )}
               <div className="p-4">
                 <div className="flex items-start justify-between gap-2">
                   <div>
@@ -77,7 +81,7 @@ export function CatchFeed({ catches, spots, currentUserId, onOpenAddCatch, onDel
                   </div>
                   <div className="flex items-center gap-2">
                     {item.weightKg && <span className="rounded-full bg-slate-800 px-2.5 py-1 text-xs font-semibold text-white">{item.weightKg} kg</span>}
-                    <button type="button" onClick={() => setSharing(item)} className="rounded-lg p-2 text-slate-400 hover:bg-sky-500/10 hover:text-sky-400" aria-label={`Compartir captura de ${item.species}`}><Share2 className="h-4 w-4" /></button>
+                    <button type="button" onClick={() => { void loadPhoto(item); setSharing(item); }} className="rounded-lg p-2 text-slate-400 hover:bg-sky-500/10 hover:text-sky-400" aria-label={`Compartir captura de ${item.species}`}><Share2 className="h-4 w-4" /></button>
                     {currentUserId && (
                       <>
                         <button type="button" onClick={() => onEditCatch(item)} className="rounded-lg p-2 text-slate-400 hover:bg-sky-500/10 hover:text-sky-400" aria-label={`Editar captura de ${item.species}`}><Pencil className="h-4 w-4" /></button>
@@ -96,6 +100,7 @@ export function CatchFeed({ catches, spots, currentUserId, onOpenAddCatch, onDel
                   </div>
                 ) : <p className="mt-3 text-[11px] text-slate-500">Sin condiciones meteorológicas actuales</p>}
               </div>
+              <CatchSocial catchId={item.id} currentUserId={currentUserId} currentDisplayName={currentDisplayName} />
             </article>
           ))}
         </div>

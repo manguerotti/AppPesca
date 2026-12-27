@@ -1,4 +1,5 @@
 import { defineConfig, type PluginOption } from 'vite';
+import { readFileSync } from 'node:fs';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
@@ -93,8 +94,21 @@ export const tidesProxyPlugin = (): PluginOption => ({
   },
 });
 
+const logoAssetsPlugin = (): PluginOption => ({
+  name: 'logo-assets',
+  generateBundle() {
+    for (const name of ['pwa-icon.png', 'pwa-icon-192.png', 'apple-touch-icon.png', 'favicon.png', 'header-logo.png']) {
+      const encoded = readFileSync(new URL(`./src/assets/logo/${name}.b64`, import.meta.url), 'utf8');
+      this.emitFile({ type: 'asset', fileName: name, source: Buffer.from(encoded, 'base64') });
+    }
+    const video = readFileSync(new URL('./src/assets/easter/fish-easter-egg.webm.b64', import.meta.url), 'utf8');
+    this.emitFile({ type: 'asset', fileName: 'fish-easter-egg.webm', source: Buffer.from(video, 'base64') });
+  },
+});
+
 export default defineConfig({
   plugins: [
+    logoAssetsPlugin(),
     react(),
     tailwindcss(),
     VitePWA({
@@ -103,6 +117,17 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
         maximumFileSizeToCacheInBytes: 10 * 1024 * 1024, // 10 MB para aceptar iconos grandes
         runtimeCaching: [
+          {
+            urlPattern: /^https:\/\/[^/]+\.supabase\.co\/storage\/v1\/object\/sign\/.*/,
+            handler: 'CacheFirst',
+            method: 'GET',
+            options: {
+              cacheName: 'supabase-images-cache',
+              expiration: { maxEntries: 100, maxAgeSeconds: 7 * 24 * 60 * 60 },
+              cacheableResponse: { statuses: [0, 200] },
+              plugins: [{ cacheKeyWillBeUsed: async ({ request }: { request: Request }) => { const url = new URL(request.url); url.search = ''; return url.toString(); } }],
+            },
+          },
           {
             urlPattern: /^https:\/\/abertos\.xunta\.gal\/.*/,
             handler: 'NetworkFirst',
@@ -141,8 +166,14 @@ export default defineConfig({
         start_url: '/',
         icons: [
           {
+            src: '/pwa-icon-192.png',
+            sizes: '192x192',
+            type: 'image/png',
+            purpose: 'any',
+          },
+          {
             src: '/pwa-icon.png',
-            sizes: '192x192 512x512',
+            sizes: '512x512',
             type: 'image/png',
             purpose: 'any',
           },
