@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import type { CatchLog } from '../../types/fishing';
 
@@ -27,7 +28,7 @@ function Animal({ shape, color }: { shape: Shape; color: string }) {
 export function PersonalAquarium({ catches, onClose }: { catches: CatchLog[]; onClose: () => void }) {
   const visible = useMemo(() => [...catches].sort((a,b)=>(b.weightKg??0)-(a.weightKg??0)).slice(0,40), [catches]);
   const [selected, setSelected] = useState<CatchLog | null>(null);
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-[80] overflow-hidden bg-cover bg-center" style={{ backgroundImage: `url(${new Date().getHours() >= 20 || new Date().getHours() < 7 ? '/aquarium/fondo-pecera-noche.jpg' : '/aquarium/fondo-pecera.jpg'})` }} role="dialog" aria-label="Mi pecera">
       <header className="relative z-10 flex items-center justify-between p-4 text-white">
         <div><h2 className="text-xl font-black">🐠 Mi pecera</h2><p className="text-sm text-sky-100">{catches.length} capturas · {new Set(catches.map(c=>normalize(c.species))).size} especies</p></div>
@@ -48,6 +49,7 @@ export function PersonalAquarium({ catches, onClose }: { catches: CatchLog[]; on
         <div className="flex justify-between gap-3"><div><p className="text-lg font-black">{selected.species}</p><p className="text-sm text-slate-300">{selected.weightKg ? `${selected.weightKg} kg` : 'Sin peso'}{selected.lengthCm ? ` · ${selected.lengthCm} cm` : ''} · {selected.caughtAt}</p></div><button onClick={()=>setSelected(null)} aria-label="Cerrar detalle"><X className="h-5 w-5"/></button></div>
       </div>}
       {catches.length > visible.length && <p className="absolute bottom-5 left-1/2 z-10 -translate-x-1/2 rounded-full bg-slate-950/70 px-3 py-1 text-xs text-white">Mostrando tus {visible.length} capturas mayores</p>}
-    </div>
+    </div>,
+    document.body,
   );
 }
