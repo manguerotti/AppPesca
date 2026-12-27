@@ -1,4 +1,5 @@
 import { defineConfig, type PluginOption } from 'vite';
+import { readFileSync } from 'node:fs';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
@@ -93,8 +94,19 @@ export const tidesProxyPlugin = (): PluginOption => ({
   },
 });
 
+const logoAssetsPlugin = (): PluginOption => ({
+  name: 'logo-assets',
+  generateBundle() {
+    for (const name of ['pwa-icon.png', 'pwa-icon-192.png', 'apple-touch-icon.png', 'favicon.png']) {
+      const encoded = readFileSync(new URL(`./src/assets/logo/${name}.b64`, import.meta.url), 'utf8');
+      this.emitFile({ type: 'asset', fileName: name, source: Buffer.from(encoded, 'base64') });
+    }
+  },
+});
+
 export default defineConfig({
   plugins: [
+    logoAssetsPlugin(),
     react(),
     tailwindcss(),
     VitePWA({
@@ -152,8 +164,14 @@ export default defineConfig({
         start_url: '/',
         icons: [
           {
+            src: '/pwa-icon-192.png',
+            sizes: '192x192',
+            type: 'image/png',
+            purpose: 'any',
+          },
+          {
             src: '/pwa-icon.png',
-            sizes: '192x192 512x512',
+            sizes: '512x512',
             type: 'image/png',
             purpose: 'any',
           },
