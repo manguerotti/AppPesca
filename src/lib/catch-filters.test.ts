@@ -8,5 +8,6 @@ describe('filterAndSortCatches',()=>{
   expect(filterAndSortCatches(items,{...DEFAULT_CATCH_FILTERS,species:'lubina'})).toHaveLength(1);
   expect(filterAndSortCatches(items,{...DEFAULT_CATCH_FILTERS,sort:'weight-desc'})[0].id).toBe('2');
   expect(filterAndSortCatches(items,{...DEFAULT_CATCH_FILTERS,from:'2026-01-15'})[0].id).toBe('2');
+  expect(filterAndSortCatches(items,{...DEFAULT_CATCH_FILTERS,query:'sargo'})).toHaveLength(1);
  });
 });

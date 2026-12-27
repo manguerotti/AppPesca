@@ -25,7 +25,7 @@ export function CatchFeed({ catches, spots, currentUserId, onOpenAddCatch, onDel
   const [deleteError, setDeleteError] = useState('');
   const [deleting, setDeleting] = useState(false);
   const [filters, setFilters] = useState<CatchFilters>(DEFAULT_CATCH_FILTERS);
-  const visible = useMemo(() => filterAndSortCatches(catches, filters), [catches, filters]);
+  const visible = useMemo(() => filterAndSortCatches(catches, filters, new Map(spots.map(s=>[s.id,s.name]))), [catches, filters, spots]);
   const speciesOptions = useMemo(() => [...new Set(catches.map(c => c.species.trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es')), [catches]);
   const lureOptions = useMemo(() => [...new Set(catches.map(c => c.baitOrLure?.trim()).filter(Boolean) as string[])].sort((a,b)=>a.localeCompare(b,'es')), [catches]);
   const setFilter = (patch: Partial<CatchFilters>) => setFilters(prev => ({ ...prev, ...patch }));
@@ -68,6 +68,7 @@ export function CatchFeed({ catches, spots, currentUserId, onOpenAddCatch, onDel
 
       {catches.length > 0 && (
         <div className="space-y-3 rounded-2xl border border-slate-800 bg-slate-900/70 p-3">
+          <input aria-label="Buscar capturas" placeholder="Buscar especie, señuelo o spot…" value={filters.query} onChange={e=>setFilter({query:e.target.value})} className="w-full rounded-xl bg-slate-800 px-3 py-2 text-sm text-white placeholder:text-slate-500" />
           <div className="grid grid-cols-2 gap-2">
             <select aria-label="Filtrar por especie" value={filters.species} onChange={e=>setFilter({species:e.target.value})} className="rounded-xl bg-slate-800 px-3 py-2 text-sm text-white"><option value="">Todas las especies</option>{speciesOptions.map(x=><option key={x} value={x}>{x}</option>)}</select>
             <select aria-label="Filtrar por spot" value={filters.spotId} onChange={e=>setFilter({spotId:e.target.value})} className="rounded-xl bg-slate-800 px-3 py-2 text-sm text-white"><option value="">Todos los spots</option>{spots.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select>
