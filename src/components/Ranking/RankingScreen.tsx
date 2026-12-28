@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Fish, Image, Loader2, Scale, Trophy } from 'lucide-react';
 import { getCachedSignedUrl, peekCachedSignedUrl } from '../../lib/signed-url-cache';
 import { CatchSocial } from './CatchSocial';
+import { UserProfile } from './UserProfile';
 import type { LatestCatch } from '../../lib/latest-catches';
 import {
   formatWeight,
@@ -50,6 +51,7 @@ export function RankingScreen({ entries, currentUserId, loading, error, onRetry,
   const sortedEntries = useMemo(() => sortRanking(entries, tab), [entries, tab]);
   const [latestSpecies, setLatestSpecies] = useState('');
   const [latestUser, setLatestUser] = useState('');
+  const [profileEntry, setProfileEntry] = useState<RankingEntry | null>(null);
   const [onlyPhoto, setOnlyPhoto] = useState(false);
   const latestSpeciesOptions = useMemo(() => [...new Set(latestCatches.map(c=>c.species.trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es')), [latestCatches]);
   const latestUserOptions = useMemo(() => [...new Map(latestCatches.map(c=>[c.userId,c.displayName])).entries()].sort((a,b)=>a[1].localeCompare(b[1],'es')), [latestCatches]);
@@ -139,6 +141,7 @@ export function RankingScreen({ entries, currentUserId, loading, error, onRetry,
             return (
               <li
                 key={entry.userId}
+                onClick={() => setProfileEntry(entry)}
                 className={`flex items-center gap-3 rounded-2xl border p-3 ${
                   isCurrentUser
                     ? 'border-sky-500 bg-sky-500/15'
@@ -171,6 +174,7 @@ export function RankingScreen({ entries, currentUserId, loading, error, onRetry,
         </ol>
       )}
       </>)}
+      {profileEntry && <UserProfile entry={profileEntry} onClose={() => setProfileEntry(null)} />}
     </section>
   );
 }
