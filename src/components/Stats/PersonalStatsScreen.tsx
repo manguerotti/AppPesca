@@ -110,7 +110,7 @@ export function PersonalStatsScreen({ catches, spots }: PersonalStatsScreenProps
         <button onClick={() => setAquariumOpen(true)} className="relative overflow-hidden rounded-3xl border border-sky-500/40 bg-gradient-to-br from-sky-800 to-cyan-900 p-4 text-left text-white shadow-lg">
           <span className="absolute right-3 top-3 rounded-full bg-sky-400 px-2 py-0.5 text-[11px] font-bold text-slate-950">{catches.length} peces</span>
           <img src="/pecera.png" alt="" className="h-20 w-20 object-contain" />
-          <span className="mt-3 block text-lg font-black">Mi pecera 🐠</span>
+          <span className="mt-3 block text-lg font-black">Mi pecera</span>
           <span className="mt-1 block text-sm text-sky-100">Tus capturas nadando, cada una con su forma</span>
         </button>
         <button onClick={() => setPeixedexOpen(true)} className="relative overflow-hidden rounded-3xl border border-emerald-500/40 bg-gradient-to-br from-emerald-800 to-teal-900 p-4 text-left text-white shadow-lg">
