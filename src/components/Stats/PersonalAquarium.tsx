@@ -68,7 +68,7 @@ export function PersonalAquarium({ catches, onClose }: { catches: CatchLog[]; on
     return () => cancelAnimationFrame(raf);
   }, [visible]);
   return createPortal(
-    <div className="fixed inset-0 z-[100] touch-none overflow-hidden overscroll-none bg-cover bg-center" style={{ backgroundImage: `url(${new Date().getHours() >= 20 || new Date().getHours() < 7 ? '/aquarium/fondo-pecera-noche.jpg' : '/aquarium/fondo-pecera.jpg'})` }} role="dialog" aria-label="Mi pecera">
+    <div className="fixed inset-0 z-[2200] touch-none overflow-hidden overscroll-none bg-cover bg-center" style={{ backgroundImage: `url(${new Date().getHours() >= 20 || new Date().getHours() < 7 ? '/aquarium/fondo-pecera-noche.jpg' : '/aquarium/fondo-pecera.jpg'})` }} role="dialog" aria-label="Mi pecera">
       <header className="relative z-30 flex items-center justify-between p-4 pt-[max(1rem,env(safe-area-inset-top))] text-white">
         <div><h2 className="text-xl font-black">🐠 Mi pecera</h2><p className="text-sm text-sky-100">{catches.length} capturas · {new Set(catches.map(c=>normalize(c.species))).size} especies</p></div>
         
