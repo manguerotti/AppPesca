@@ -2,6 +2,13 @@
 
 Historial de versiones en lenguaje para usuarios. Estas notas se pueden copiar tal cual para compartirlas, por ejemplo en WhatsApp.
 
+## 1.13.0 — 28 de diciembre de 2026
+
+- 📖 Nueva Peixedex en Stats: colección de 19 especies, pescadas en color y por descubrir en silueta.
+- 🐟 Ficha completa al tocar una especie: medidas, hábitat, guía de pesca, normativa en Galicia y dato curioso.
+- 🫙 Nuevas tarjetas de Mi pecera y Peixedex con contadores.
+- 👤 Filtro por usuario en últimas capturas y nuevo diseño de «Solo con foto».
+
 ## 1.12.0 — 28 de diciembre de 2026
 
 - 🔎 Filtros y ordenación en tus capturas por especie, spot, señuelo y fecha.
