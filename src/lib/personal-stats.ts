@@ -14,6 +14,7 @@ export interface PersonalStats {
   byMonth: StatGroup[];
   bySpecies: StatGroup[];
   bySpot: StatGroup[];
+  byLure: StatGroup[];
   byTideState: StatGroup[];
   byMoonPhase: StatGroup[];
   byFishingScore: StatGroup[];
@@ -69,6 +70,7 @@ export function calculatePersonalStats(catches: CatchLog[], spots: Spot[]): Pers
     byMonth,
     bySpecies: groupBy(catches, (item) => item.species?.trim() || null).slice(0, 8),
     bySpot: groupBy(catches, (item) => spotNames.get(item.spotId) ?? 'Spot eliminado').slice(0, 8),
+    byLure: groupBy(catches, (item) => { const lure = item.baitOrLure?.trim().replace(/\s+/g, ' '); return lure ? lure.charAt(0).toUpperCase() + lure.slice(1).toLowerCase() : 'Sin señuelo'; }).slice(0, 8),
     byTideState: groupBy(catches, (item) =>
       item.conditions?.tideState ? TIDE_LABELS[item.conditions.tideState] : null
     ),
