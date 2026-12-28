@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { BarChart3, Fish, MapPin, Moon, Scale, Trophy, Waves } from 'lucide-react';
 import { PersonalAquarium } from './PersonalAquarium';
+import { Peixedex } from './Peixedex';
 import type { CatchLog, Spot } from '../../types/fishing';
 import {
   calculatePersonalStats,
@@ -65,6 +66,7 @@ function Section({
 
 export function PersonalStatsScreen({ catches, spots }: PersonalStatsScreenProps) {
   const [aquariumOpen, setAquariumOpen] = useState(false);
+  const [peixedexOpen, setPeixedexOpen] = useState(false);
   const stats = calculatePersonalStats(catches, spots);
 
   if (catches.length === 0) {
@@ -104,8 +106,22 @@ export function PersonalStatsScreen({ catches, spots }: PersonalStatsScreenProps
         </p>
       </header>
 
-      <button onClick={() => setAquariumOpen(true)} className="w-full rounded-3xl bg-gradient-to-r from-sky-600 to-cyan-500 p-4 text-left text-white shadow-lg"><span className="text-lg font-black">🐠 Mi pecera</span><span className="block text-sm text-sky-100">Tus capturas nadando, cada una con su forma</span></button>
+      <div className="grid grid-cols-2 gap-3">
+        <button onClick={() => setAquariumOpen(true)} className="relative overflow-hidden rounded-3xl border border-sky-500/40 bg-gradient-to-br from-sky-800 to-cyan-900 p-4 text-left text-white shadow-lg">
+          <span className="absolute right-3 top-3 rounded-full bg-sky-400 px-2 py-0.5 text-[11px] font-bold text-slate-950">{catches.length} peces</span>
+          <img src="/pecera.png" alt="" className="h-20 w-20 object-contain" />
+          <span className="mt-3 block text-lg font-black">Mi pecera</span>
+          <span className="mt-1 block text-sm text-sky-100">Tus capturas nadando, cada una con su forma</span>
+        </button>
+        <button onClick={() => setPeixedexOpen(true)} className="relative overflow-hidden rounded-3xl border border-emerald-500/40 bg-gradient-to-br from-emerald-800 to-teal-900 p-4 text-left text-white shadow-lg">
+          <span className="absolute right-3 top-3 rounded-full bg-emerald-400 px-2 py-0.5 text-[11px] font-bold text-slate-950">{new Set(catches.map(c=>c.species.toLowerCase())).size} especies</span>
+          <img src="/peixedex.png" alt="" className="h-20 w-20 object-contain" />
+          <span className="mt-3 block text-lg font-black">Peixedex</span>
+          <span className="mt-1 block text-sm text-emerald-100">Especies descubiertas y las que te faltan</span>
+        </button>
+      </div>
       {aquariumOpen && <PersonalAquarium catches={catches} onClose={() => setAquariumOpen(false)} />}
+      {peixedexOpen && <Peixedex catches={catches} onClose={() => setPeixedexOpen(false)} />}
       <div className="grid grid-cols-2 gap-3">
         {cards.map((card) => (
           <div key={card.label} className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
