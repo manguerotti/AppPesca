@@ -41,3 +41,21 @@
 .easter-flame { animation: easter-flame 280ms ease-in-out infinite; }
 .easter-smoke { animation: easter-smoke 900ms ease-out both; }
 @media (prefers-reduced-motion: reduce) { .easter-fish,.easter-herb,.easter-paper-roll,.easter-joint-roll,.easter-joint-lit,.easter-flame,.easter-smoke { animation: none; } }
+
+@keyframes aquarium-swim { 0%,100% { translate: 0 0; } 50% { translate: 34px -14px; } }
+@keyframes aquarium-bubble { from { transform: translateY(0); opacity: .25; } to { transform: translateY(-72vh); opacity: .9; } }
+.aquarium-animal { animation: aquarium-swim ease-in-out infinite; }
+.aquarium-bubble { position: absolute; border: 1px solid rgba(224,242,254,.8); border-radius: 9999px; animation: aquarium-bubble 9s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .aquarium-animal,.aquarium-bubble { animation: none; } }
+
+@keyframes aquarium-jet { 0%,100% { translate: 0 0; } 35% { translate: -42px -8px; } 55% { translate: -48px 4px; } }
+@keyframes aquarium-crawl { 0%,100% { translate: 0 0; } 50% { translate: 38px 2px; } }
+@keyframes aquarium-undulate { 0%,100% { translate: 0 0; rotate: -3deg; } 50% { translate: 30px -8px; rotate: 3deg; } }
+@keyframes aquarium-hover { 0%,100% { translate: 0 0; } 50% { translate: 18px -10px; } }
+@keyframes aquarium-fast { 0%,100% { translate: 0 0; } 50% { translate: 72px -12px; } }
+.aquarium-jet { animation: aquarium-jet ease-in-out infinite; }
+.aquarium-crawl { animation: aquarium-crawl ease-in-out infinite; }
+.aquarium-undulate { animation: aquarium-undulate ease-in-out infinite; }
+.aquarium-hover { animation: aquarium-hover ease-in-out infinite; }
+.aquarium-fast { animation: aquarium-fast ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .aquarium-jet,.aquarium-crawl,.aquarium-undulate,.aquarium-hover,.aquarium-fast { animation: none; } }

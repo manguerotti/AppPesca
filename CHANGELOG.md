@@ -2,6 +2,21 @@
 
 Historial de versiones en lenguaje para usuarios. Estas notas se pueden copiar tal cual para compartirlas, por ejemplo en WhatsApp.
 
+## 1.11.0 — 28 de diciembre de 2026
+
+- 🎣 Nuevas estadísticas por señuelo en Stats: capturas y peso total por señuelo.
+
+## 1.10.0 — 28 de diciembre de 2026
+
+- 🐠 Nueva pecera personal en Stats: tus capturas nadan con la forma de su especie.
+- 🦑 Cada especie tiene su zona y comportamiento: fondo, media agua o superficie.
+- 🌙 Fondo de pecera de día y de noche según la hora.
+- 👤 Iconos de perfil y salir en la cabecera.
+
+## [1.9.1] - 2026-12-27
+
+- 🔄 La app instalada se actualiza sola cuando hay una versión nueva.
+
 ## [1.9.0] - 2026-12-27
 
 - 🗺️ Nuevas capas del mapa: batimetría, tipo de fondo y temperatura del agua.
