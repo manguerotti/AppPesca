@@ -2,6 +2,13 @@
 
 Historial de versiones en lenguaje para usuarios. Estas notas se pueden copiar tal cual para compartirlas, por ejemplo en WhatsApp.
 
+## 1.14.0 — 28 de diciembre de 2026
+
+- 🔐 Código de invitación para crear cuenta nueva.
+- 👤 Perfiles de otros usuarios desde el ranking y últimas capturas, con su pecera y estadísticas.
+- 🌈 Colores en previsión por horas según el índice, en el pronóstico del tiempo y en Stats.
+- 🐠 Tamaño de la pecera en proporción a la talla real de cada especie.
+
 ## 1.13.0 — 28 de diciembre de 2026
 
 - 📖 Nueva Peixedex en Stats: colección de 19 especies, pescadas en color y por descubrir en silueta.
