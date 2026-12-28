@@ -20,6 +20,8 @@ export function HourlyStrip({ hours, selectedTime, onSelectHour, scoresByTime = 
           const isSelected = h.time === selectedTime;
           const score = scoresByTime[h.time];
           const circumference = 2 * Math.PI * 16;
+          const tone = score === undefined ? '' : score >= 90 ? 'stroke-emerald-400' : score >= 75 ? 'stroke-teal-300' : score >= 55 ? 'stroke-sky-400' : score >= 35 ? 'stroke-amber-400' : 'stroke-rose-400';
+          const tint = score === undefined ? '' : score >= 90 ? 'bg-emerald-500/10' : score >= 75 ? 'bg-teal-500/10' : score >= 55 ? 'bg-sky-500/10' : score >= 35 ? 'bg-amber-500/10' : 'bg-rose-500/10';
           return (
             <button
               key={h.time}
@@ -28,7 +30,7 @@ export function HourlyStrip({ hours, selectedTime, onSelectHour, scoresByTime = 
               className={`flex min-w-[76px] flex-col items-center gap-1.5 rounded-xl border px-2 py-2.5 text-xs transition ${
                 isSelected
                   ? 'border-sky-500 bg-sky-500/15 text-white'
-                  : 'border-slate-800 bg-slate-800/40 text-slate-300 hover:bg-slate-800'
+                  : `border-slate-800 ${tint} text-slate-300 hover:bg-slate-800`
               }`}
             >
               <span className="font-semibold">{h.time.slice(11, 16)}</span>
@@ -49,7 +51,7 @@ export function HourlyStrip({ hours, selectedTime, onSelectHour, scoresByTime = 
                       strokeLinecap="round"
                       strokeDasharray={circumference}
                       strokeDashoffset={circumference * (1 - Math.min(100, Math.max(0, score)) / 100)}
-                      className="stroke-sky-400 transition-[stroke-dashoffset] duration-500"
+                      className={`${tone} transition-[stroke-dashoffset] duration-500`}
                     />
                   </svg>
                   <span className="absolute text-xs font-bold text-white">{Math.round(score)}</span>

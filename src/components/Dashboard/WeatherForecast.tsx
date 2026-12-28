@@ -2,6 +2,7 @@ import { Cloud, CloudDrizzle, CloudRain, CloudSun, Droplets, Sun, Wind } from 'l
 import { getWeatherKind, getWeatherLabel, summarizeWeatherDays, type WeatherKind } from '../../lib/weather-forecast';
 import type { ForecastHour } from '../../types/fishing';
 
+const ICON_COLORS: Record<WeatherKind, string> = { sunny: 'text-amber-300', 'partly-cloudy': 'text-amber-200', cloudy: 'text-slate-300', drizzle: 'text-sky-300', rain: 'text-blue-400' };
 const ICONS: Record<WeatherKind, typeof Sun> = {
   sunny: Sun,
   'partly-cloudy': CloudSun,
@@ -30,8 +31,8 @@ export function WeatherForecast({ forecast, selectedHour }: WeatherForecastProps
       </div>
       <p className="mt-1 text-xs text-slate-400">{getWeatherLabel(kind)}</p>
 
-      <div className="mt-3 flex items-center gap-4 rounded-2xl border border-slate-800 bg-slate-800/40 p-3">
-        <Icon className="h-10 w-10 shrink-0 text-sky-300" aria-hidden="true" />
+      <div className="mt-3 flex items-center gap-4 rounded-2xl border border-slate-800 bg-gradient-to-br from-sky-500/15 via-slate-800/40 to-amber-500/10 p-3">
+        <Icon className={`h-10 w-10 shrink-0 ${ICON_COLORS[kind]}`} aria-hidden="true" />
         <div>
           <p className="text-3xl font-bold leading-none text-white">{Math.round(selectedHour.temperature)}°</p>
           <p className="mt-1 text-xs text-slate-400">
@@ -52,8 +53,8 @@ export function WeatherForecast({ forecast, selectedHour }: WeatherForecastProps
           return (
             <div key={hour.time} className={`flex min-w-[76px] flex-col items-center gap-1 rounded-xl border px-2 py-2.5 text-xs ${selected ? 'border-sky-500 bg-sky-500/15 text-white' : 'border-slate-800 bg-slate-800/40 text-slate-300'}`}>
               <span className="font-semibold">{hour.time.slice(11, 16)}</span>
-              <HourIcon className="h-6 w-6 text-sky-300" aria-hidden="true" />
-              <span className="font-bold text-white">{Math.round(hour.temperature)}°</span>
+              <HourIcon className={`h-6 w-6 ${ICON_COLORS[getWeatherKind(hour)]}`} aria-hidden="true" />
+              <span className={`font-bold ${hour.temperature >= 24 ? 'text-orange-300' : hour.temperature >= 18 ? 'text-amber-200' : 'text-sky-200'}`}>{Math.round(hour.temperature)}°</span>
               <span className="flex items-center gap-1 text-[11px] text-sky-300"><Droplets className="h-3 w-3" />{Math.round(hour.precipitationProbability)}%</span>
             </div>
           );
@@ -67,7 +68,7 @@ export function WeatherForecast({ forecast, selectedHour }: WeatherForecastProps
           return (
             <div key={day.dateKey} className="flex items-center gap-3 py-2 text-xs">
               <span className="w-20 capitalize text-slate-300">{label}</span>
-              <DayIcon className="h-5 w-5 text-sky-300" aria-hidden="true" />
+              <DayIcon className={`h-5 w-5 ${ICON_COLORS[day.kind]}`} aria-hidden="true" />
               <span className="font-semibold text-white">{Math.round(day.minTemperature)}–{Math.round(day.maxTemperature)}°</span>
               <span className="ml-auto flex items-center gap-1 text-sky-300"><Droplets className="h-3.5 w-3.5" />{Math.round(day.maxPrecipitationProbability)}%</span>
               <span className="flex items-center gap-1 text-slate-400"><Wind className="h-3.5 w-3.5" />{Math.round(day.maxWindSpeed)} km/h</span>
