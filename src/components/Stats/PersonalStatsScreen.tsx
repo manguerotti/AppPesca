@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { BarChart3, Fish, MapPin, Moon, Scale, Trophy, Waves } from 'lucide-react';
 import { PersonalAquarium } from './PersonalAquarium';
+import { Peixedex } from './Peixedex';
 import type { CatchLog, Spot } from '../../types/fishing';
 import {
   calculatePersonalStats,
@@ -65,6 +66,7 @@ function Section({
 
 export function PersonalStatsScreen({ catches, spots }: PersonalStatsScreenProps) {
   const [aquariumOpen, setAquariumOpen] = useState(false);
+  const [peixedexOpen, setPeixedexOpen] = useState(false);
   const stats = calculatePersonalStats(catches, spots);
 
   if (catches.length === 0) {
@@ -106,6 +108,8 @@ export function PersonalStatsScreen({ catches, spots }: PersonalStatsScreenProps
 
       <button onClick={() => setAquariumOpen(true)} className="w-full rounded-3xl bg-gradient-to-r from-sky-600 to-cyan-500 p-4 text-left text-white shadow-lg"><span className="text-lg font-black">🐠 Mi pecera</span><span className="block text-sm text-sky-100">Tus capturas nadando, cada una con su forma</span></button>
       {aquariumOpen && <PersonalAquarium catches={catches} onClose={() => setAquariumOpen(false)} />}
+      <button onClick={() => setPeixedexOpen(true)} className="w-full rounded-3xl bg-gradient-to-r from-emerald-600 to-teal-500 p-4 text-left text-white shadow-lg"><span className="text-lg font-black">📖 Peixedex</span><span className="block text-sm text-emerald-100">Especies descubiertas y las que te faltan</span></button>
+      {peixedexOpen && <Peixedex catches={catches} onClose={() => setPeixedexOpen(false)} />}
       <div className="grid grid-cols-2 gap-3">
         {cards.map((card) => (
           <div key={card.label} className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
