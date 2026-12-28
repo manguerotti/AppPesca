@@ -6,7 +6,7 @@ Historial de versiones en lenguaje para usuarios. Estas notas se pueden copiar t
 
 - 🔎 Filtros y ordenación en tus capturas por especie, spot, señuelo y fecha.
 - 🐟 Filtros en últimas capturas por especie y solo con foto.
-- 🦀 Gobio negro, fula negra y nécora en la pecera personal.
+- 🦀 Gobio negro, fula negra, nécora, salmonete real y cabracho en la pecera personal.
 - 🗑️ Popup de borrado centrado en pantalla, sin scroll.
 - 🌊 Puertos de mareas sin lista estática.
 
