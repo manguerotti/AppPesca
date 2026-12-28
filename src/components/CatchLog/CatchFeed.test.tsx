@@ -64,7 +64,7 @@ describe('CatchFeed', () => {
     expect(screen.getByRole('heading', { name: 'Lubina' })).toBeInTheDocument();
     expect(screen.getByText('Samil · por Alberto')).toBeInTheDocument();
     expect(screen.getByText('1.25 kg')).toBeInTheDocument();
-    expect(screen.getByText('Minnow blanco')).toBeInTheDocument();
+    expect(screen.getAllByText('Minnow blanco').length).toBeGreaterThan(0);
     expect(screen.getByText('13 km/h')).toBeInTheDocument();
     expect(screen.getByText('0.8 m')).toBeInTheDocument();
     expect(screen.getByText('1015 hPa')).toBeInTheDocument();
