@@ -49,9 +49,11 @@ export function RankingScreen({ entries, currentUserId, loading, error, onRetry,
   const [loadingPhotoId, setLoadingPhotoId] = useState<string>();
   const sortedEntries = useMemo(() => sortRanking(entries, tab), [entries, tab]);
   const [latestSpecies, setLatestSpecies] = useState('');
+  const [latestUser, setLatestUser] = useState('');
   const [onlyPhoto, setOnlyPhoto] = useState(false);
   const latestSpeciesOptions = useMemo(() => [...new Set(latestCatches.map(c=>c.species.trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es')), [latestCatches]);
-  const visibleLatest = useMemo(() => latestCatches.filter(c=>(!latestSpecies||c.species.trim().toLowerCase()===latestSpecies.toLowerCase())&&(!onlyPhoto||Boolean(c.photoPath))), [latestCatches, latestSpecies, onlyPhoto]);
+  const latestUserOptions = useMemo(() => [...new Map(latestCatches.map(c=>[c.userId,c.displayName])).entries()].sort((a,b)=>a[1].localeCompare(b[1],'es')), [latestCatches]);
+  const visibleLatest = useMemo(() => latestCatches.filter(c=>(!latestSpecies||c.species.trim().toLowerCase()===latestSpecies.toLowerCase())&&(!latestUser||c.userId===latestUser)&&(!onlyPhoto||Boolean(c.photoPath))), [latestCatches, latestSpecies, latestUser, onlyPhoto]);
 
   return (
     <section className="space-y-4">
@@ -76,8 +78,8 @@ export function RankingScreen({ entries, currentUserId, loading, error, onRetry,
         : latestCatches.length === 0 ? <div className="rounded-2xl border border-dashed border-slate-800 p-8 text-center text-sm text-slate-400">Todavía no hay capturas.</div>
         : <div className="space-y-3">
           <div className="space-y-3 rounded-2xl border border-slate-800 bg-slate-900/70 p-3">
-            <select aria-label="Filtrar últimas por especie" value={latestSpecies} onChange={e=>setLatestSpecies(e.target.value)} className="w-full rounded-xl bg-slate-800 px-3 py-2 text-sm text-white"><option value="">Todas las especies</option>{latestSpeciesOptions.map(x=><option key={x} value={x}>{x}</option>)}</select>
-            <div className="flex items-center justify-between text-xs text-slate-400"><label className="flex items-center gap-2 text-sm text-slate-200"><input type="checkbox" checked={onlyPhoto} onChange={e=>setOnlyPhoto(e.target.checked)} /> Solo con foto</label><span>{visibleLatest.length} de {latestCatches.length}</span><button type="button" onClick={()=>{setLatestSpecies('');setOnlyPhoto(false);}} className="font-semibold text-sky-300">Limpiar filtros</button></div>
+            <div className="grid grid-cols-2 gap-2"><select aria-label="Filtrar últimas por especie" value={latestSpecies} onChange={e=>setLatestSpecies(e.target.value)} className="w-full rounded-xl bg-slate-800 px-3 py-2 text-sm text-white"><option value="">Todas las especies</option>{latestSpeciesOptions.map(x=><option key={x} value={x}>{x}</option>)}</select><select aria-label="Filtrar últimas por usuario" value={latestUser} onChange={e=>setLatestUser(e.target.value)} className="w-full rounded-xl bg-slate-800 px-3 py-2 text-sm text-white"><option value="">Todos los usuarios</option>{latestUserOptions.map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></div>
+            <div className="flex items-center justify-between text-xs text-slate-400"><button type="button" role="checkbox" aria-checked={onlyPhoto} onClick={()=>setOnlyPhoto(v=>!v)} className={`flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm font-semibold transition ${onlyPhoto ? 'border-sky-500 bg-sky-500/15 text-sky-300' : 'border-slate-700 bg-slate-800 text-slate-300'}`}><span className={`flex h-4 w-4 items-center justify-center rounded border text-[11px] ${onlyPhoto ? 'border-sky-400 bg-sky-500 text-white' : 'border-slate-500 text-transparent'}`}>✓</span> Solo con foto</button><span>{visibleLatest.length} de {latestCatches.length}</span><button type="button" onClick={()=>{setLatestSpecies('');setLatestUser('');setOnlyPhoto(false);}} className="font-semibold text-sky-300">Limpiar filtros</button></div>
           </div>
           {visibleLatest.length===0 ? <div className="rounded-2xl border border-dashed border-slate-800 p-8 text-center text-sm text-slate-400">Ninguna captura coincide con esos filtros.</div> : <ol className="space-y-3">{visibleLatest.map((entry) => (
           <li key={entry.id} className="overflow-hidden rounded-2xl border border-slate-800 bg-slate-900">
