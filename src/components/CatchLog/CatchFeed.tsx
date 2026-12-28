@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Fish, Image, Loader2, Plus, Pencil, Share2, Trash2, Wind, Waves, X } from 'lucide-react';
 import type { CatchLog, Spot } from '../../types/fishing';
 import { getCachedSignedUrl, peekCachedSignedUrl } from '../../lib/signed-url-cache';
@@ -30,6 +31,7 @@ export function CatchFeed({ catches, spots, currentUserId, onOpenAddCatch, onDel
   const lureOptions = useMemo(() => [...new Set(catches.map(c => c.baitOrLure?.trim()).filter(Boolean) as string[])].sort((a,b)=>a.localeCompare(b,'es')), [catches]);
   const setFilter = (patch: Partial<CatchFilters>) => setFilters(prev => ({ ...prev, ...patch }));
 
+  useEffect(() => { if (!confirming) return; const prev=document.body.style.overflow; document.body.style.overflow='hidden'; return ()=>{document.body.style.overflow=prev;}; }, [confirming]);
   const getSpotName = (spotId: string) => spots.find((s) => s.id === spotId)?.name ?? 'Spot desconocido';
 
   const loadPhoto = async (item: CatchLog) => {
@@ -142,7 +144,7 @@ export function CatchFeed({ catches, spots, currentUserId, onOpenAddCatch, onDel
         />
       )}
 
-      {confirming && (
+      {confirming && createPortal(
         <div className="fixed inset-0 z-[2100] flex items-center justify-center bg-black/70 p-4">
           <div className="w-full max-w-sm rounded-2xl border border-slate-700 bg-slate-900 p-5">
             <div className="flex items-start justify-between gap-3">
@@ -155,8 +157,7 @@ export function CatchFeed({ catches, spots, currentUserId, onOpenAddCatch, onDel
               <button type="button" disabled={deleting} onClick={confirmDelete} className="flex-1 rounded-xl bg-rose-500 py-2.5 font-semibold text-white">{deleting ? 'Borrando...' : 'Borrar'}</button>
             </div>
           </div>
-        </div>
-      )}
+        </div>, document.body)}
     </section>
   );
 }
