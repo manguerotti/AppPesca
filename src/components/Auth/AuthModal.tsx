@@ -27,6 +27,7 @@ export function AuthModal({ onClose }: AuthModalProps) {
   const [mode, setMode] = useState<'login' | 'signup'>('login');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [inviteCode, setInviteCode] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -60,6 +61,12 @@ export function AuthModal({ onClose }: AuthModalProps) {
         onClose();
       }
     } else {
+      const { data: inviteOk, error: inviteError } = await supabase.rpc('check_invite_code', { candidate: inviteCode.trim() });
+      if (inviteError || !inviteOk) {
+        setError('Código de invitación no válido. Pídeselo a quien te pasó la app.');
+        setLoading(false);
+        return;
+      }
       const { error: signUpError } = await supabase.auth.signUp({
         email: internalEmail,
         password,
@@ -154,6 +161,10 @@ export function AuthModal({ onClose }: AuthModalProps) {
             {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
           </button>
         </div>
+
+        {mode === 'signup' && (
+          <input type="text" required placeholder="Código de invitación" value={inviteCode} onChange={(event) => setInviteCode(event.target.value)} className="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2.5 text-white outline-none focus:border-sky-500" />
+        )}
 
         {error && (
           <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-rose-200">
