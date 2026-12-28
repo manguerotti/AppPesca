@@ -101,7 +101,7 @@ const logoAssetsPlugin = (): PluginOption => ({
       const encoded = readFileSync(new URL(`./src/assets/logo/${name}.b64`, import.meta.url), 'utf8');
       this.emitFile({ type: 'asset', fileName: name, source: Buffer.from(encoded, 'base64') });
     }
-    for (const name of ['choco.png', 'caballa.png', 'pulpo.png', 'congrio.png', 'mujol.png', 'dorada.png', 'pez-generico.png', 'sargo.png', 'lubina.png', 'jurel.png', 'bogavante.png', 'calamar.png', 'faneca.png', 'pintarroja.png', 'pez-aguja.png']) { const encoded = readFileSync(new URL(`./src/assets/aquarium/${name}.b64`, import.meta.url), 'utf8'); this.emitFile({ type: 'asset', fileName: `aquarium/${name}`, source: Buffer.from(encoded, 'base64') }); }
+    for (const name of ['choco.png', 'caballa.png', 'pulpo.png', 'congrio.png', 'mujol.png', 'dorada.png', 'pez-generico.png', 'sargo.png', 'lubina.png', 'jurel.png', 'bogavante.png', 'calamar.png', 'faneca.png', 'pintarroja.png', 'pez-aguja.png', 'gobio-negro.png', 'fula-negra.png', 'necora.png']) { const encoded = readFileSync(new URL(`./src/assets/aquarium/${name}.b64`, import.meta.url), 'utf8'); this.emitFile({ type: 'asset', fileName: `aquarium/${name}`, source: Buffer.from(encoded, 'base64') }); }
     for (const name of ['fondo-pecera.jpg', 'fondo-pecera-noche.jpg']) { const encoded = readFileSync(new URL(`./src/assets/aquarium/${name}.b64`, import.meta.url), 'utf8'); this.emitFile({ type: 'asset', fileName: `aquarium/${name}`, source: Buffer.from(encoded, 'base64') }); }
     const video = readFileSync(new URL('./src/assets/easter/fish-easter-egg.webm.b64', import.meta.url), 'utf8');
     this.emitFile({ type: 'asset', fileName: 'fish-easter-egg.webm', source: Buffer.from(video, 'base64') });
