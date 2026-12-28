@@ -21,9 +21,10 @@ export function speciesShape(species: string): Shape {
 export function aquariumSize(species: string, weightKg?: number): number {
   const sp = normalize(species);
   const scale: Array<[string, number, number, number]> = [
+    ['salmonete real', 40, 56, 0.07], ['apogon', 40, 56, 0.07],
     ['gobio', 38, 54, 0.15], ['fula', 44, 62, 0.25], ['aguja', 52, 72, 0.3],
     ['necora', 52, 72, 0.5], ['pintarroja', 58, 80, 0.8], ['faneca', 58, 82, 0.8],
-    ['caballa', 62, 86, 0.8], ['jurel', 62, 88, 1], ['xurel', 62, 88, 1], ['sargo', 64, 90, 1.2],
+    ['cabracho', 60, 86, 1], ['caballa', 62, 86, 0.8], ['jurel', 62, 88, 1], ['xurel', 62, 88, 1], ['sargo', 64, 90, 1.2],
     ['choco', 58, 84, 1], ['sepia', 58, 84, 1], ['calamar', 62, 92, 1.2],
     ['dorada', 78, 112, 3], ['mujol', 78, 112, 3], ['lubina', 84, 122, 4],
     ['bogavante', 76, 108, 2], ['pulpo', 80, 116, 3], ['congrio', 88, 128, 5],
@@ -84,7 +85,7 @@ export function PersonalAquarium({ catches, onClose }: { catches: CatchLog[]; on
     return () => cancelAnimationFrame(raf);
   }, [visible]);
   return createPortal(
-    <div className="fixed inset-0 z-[100] touch-none overflow-hidden overscroll-none bg-cover bg-center" style={{ backgroundImage: `url(${new Date().getHours() >= 20 || new Date().getHours() < 7 ? '/aquarium/fondo-pecera-noche.jpg' : '/aquarium/fondo-pecera.jpg'})` }} role="dialog" aria-label="Mi pecera">
+    <div className="fixed inset-0 z-[2200] touch-none overflow-hidden overscroll-none bg-cover bg-center" style={{ backgroundImage: `url(${new Date().getHours() >= 20 || new Date().getHours() < 7 ? '/aquarium/fondo-pecera-noche.jpg' : '/aquarium/fondo-pecera.jpg'})` }} role="dialog" aria-label="Mi pecera">
       <header className="relative z-30 flex items-center justify-between p-4 pt-[max(1rem,env(safe-area-inset-top))] text-white">
         <div><h2 className="text-xl font-black">🐠 Mi pecera</h2><p className="text-sm text-sky-100">{catches.length} capturas · {new Set(catches.map(c=>normalize(c.species))).size} especies</p></div>
         
