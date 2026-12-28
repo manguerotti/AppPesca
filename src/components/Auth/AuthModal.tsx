@@ -61,7 +61,7 @@ export function AuthModal({ onClose }: AuthModalProps) {
         onClose();
       }
     } else {
-      const { data: inviteOk, error: inviteError } = await supabase.rpc('check_invite_code', { candidate: inviteCode.trim() });
+      const { data: inviteOk, error: inviteError } = await supabase.rpc('consume_invite_code', { candidate: inviteCode.trim() });
       if (inviteError || !inviteOk) {
         setError('Código de invitación no válido. Pídeselo a quien te pasó la app.');
         setLoading(false);
