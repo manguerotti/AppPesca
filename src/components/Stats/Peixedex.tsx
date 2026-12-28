@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import type { CatchLog } from '../../types/fishing';
+import { SPECIES_INFO } from '../../lib/species-data';
 
 const CATALOG: Array<{ name: string; image: string; aliases: string[] }> = [
   { name: 'Bogavante', image: 'bogavante', aliases: ['bogavante'] },
@@ -36,7 +37,7 @@ export function Peixedex({ catches, onClose }: { catches: CatchLog[]; onClose: (
   const caught = entries.filter((e) => e.count > 0).length;
   const selectedEntry = entries.find((e) => e.name === selected);
   return createPortal(
-    <div className="fixed inset-0 z-[100] overflow-y-auto bg-slate-950 p-4 pb-28" role="dialog" aria-label="Peixedex">
+    <div className="fixed inset-0 z-[2100] overflow-y-auto bg-slate-950 p-4 pb-28 pt-[max(1rem,env(safe-area-inset-top))]" role="dialog" aria-label="Peixedex">
       <header className="mx-auto max-w-2xl">
         <div className="flex items-center justify-between text-white">
           <h2 className="text-xl font-black">📖 Peixedex</h2>
@@ -53,10 +54,21 @@ export function Peixedex({ catches, onClose }: { catches: CatchLog[]; onClose: (
             </button>
           ))}
         </div>
-        {selectedEntry && (
-          <div className="mt-4 rounded-2xl border border-slate-700 bg-slate-900 p-4 text-white">
-            <p className="font-black">{selectedEntry.count ? selectedEntry.name : 'Especie por descubrir'}</p>
-            <p className="mt-1 text-sm text-slate-300">{selectedEntry.count ? `${selectedEntry.count} capturas · Mejor: ${selectedEntry.best?.weightKg ? `${selectedEntry.best.weightKg} kg` : 'sin peso'} · ${selectedEntry.best?.caughtAt ?? ''}` : 'Todavía no la has pescado.'}</p>
+        {selectedEntry && selectedEntry.count > 0 && SPECIES_INFO[selectedEntry.name] && (
+          <div className="fixed inset-0 z-[2200] flex items-end justify-center bg-black/70 p-4 sm:items-center" role="dialog" aria-label={`Ficha de ${selectedEntry.name}`}>
+            <div className="max-h-[86vh] w-full max-w-lg overflow-y-auto rounded-3xl border border-slate-700 bg-slate-900 p-5 text-white">
+              <div className="flex items-start justify-between gap-3">
+                <div><p className="text-xl font-black">{selectedEntry.name}</p><p className="text-sm italic text-slate-400">{SPECIES_INFO[selectedEntry.name].scientific} · {SPECIES_INFO[selectedEntry.name].family}</p></div>
+                <button onClick={() => setSelected(null)} aria-label="Cerrar ficha" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-800"><X className="h-5 w-5" /></button>
+              </div>
+              <img src={`/aquarium/${selectedEntry.image}.png`} alt="" className="mx-auto my-3 h-32 object-contain" />
+              <p className="rounded-xl bg-emerald-500/10 px-3 py-2 text-sm text-emerald-200">Tu mejor captura: {selectedEntry.best?.weightKg ? `${selectedEntry.best.weightKg} kg` : 'sin peso'} · {selectedEntry.count} capturas · {selectedEntry.best?.caughtAt ?? ''}</p>
+              <dl className="mt-4 space-y-2 text-sm">
+                {([['Talla típica','typicalSize'],['Talla máxima','maxSize'],['Peso típico','typicalWeight'],['Peso máximo','maxWeight'],['Hábitat','habitat'],['Profundidad','depth'],['Distribución','distribution'],['Alimentación','food'],['Mejor época','season'],['Técnica','technique'],['Talla mínima','minSize'],['Veda','closedSeason'],['Dato curioso','curiosity']] as const).map(([label,key]) => (
+                  <div key={key} className="grid grid-cols-[110px_1fr] gap-2"><dt className="font-semibold text-slate-400">{label}</dt><dd className="text-slate-100">{SPECIES_INFO[selectedEntry.name][key]}</dd></div>
+                ))}
+              </dl>
+            </div>
           </div>
         )}
       </header>
