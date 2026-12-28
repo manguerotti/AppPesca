@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Fish, Image, Loader2, Scale, Trophy } from 'lucide-react';
 import { getCachedSignedUrl, peekCachedSignedUrl } from '../../lib/signed-url-cache';
 import { CatchSocial } from './CatchSocial';
+import { UserProfile } from './UserProfile';
 import type { LatestCatch } from '../../lib/latest-catches';
 import {
   formatWeight,
@@ -50,6 +51,7 @@ export function RankingScreen({ entries, currentUserId, loading, error, onRetry,
   const sortedEntries = useMemo(() => sortRanking(entries, tab), [entries, tab]);
   const [latestSpecies, setLatestSpecies] = useState('');
   const [latestUser, setLatestUser] = useState('');
+  const [profileEntry, setProfileEntry] = useState<RankingEntry | null>(null);
   const [onlyPhoto, setOnlyPhoto] = useState(false);
   const latestSpeciesOptions = useMemo(() => [...new Set(latestCatches.map(c=>c.species.trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es')), [latestCatches]);
   const latestUserOptions = useMemo(() => [...new Map(latestCatches.map(c=>[c.userId,c.displayName])).entries()].sort((a,b)=>a[1].localeCompare(b[1],'es')), [latestCatches]);
@@ -85,7 +87,7 @@ export function RankingScreen({ entries, currentUserId, loading, error, onRetry,
           <li key={entry.id} className="overflow-hidden rounded-2xl border border-slate-800 bg-slate-900">
             {photoUrls[entry.id] ? <img src={photoUrls[entry.id]} alt={`Captura de ${entry.species}`} className="max-h-80 w-full object-cover" /> : entry.photoPath && <button type="button" disabled={loadingPhotoId === entry.id} onClick={async () => { setLoadingPhotoId(entry.id); const url = await getCachedSignedUrl('catch-photos', entry.photoPath!); if (url) setPhotoUrls((prev) => ({ ...prev, [entry.id]: url })); setLoadingPhotoId(undefined); }} className="flex h-32 w-full flex-col items-center justify-center gap-2 bg-slate-800/60 text-sm font-semibold text-sky-300">{loadingPhotoId === entry.id ? <Loader2 className="h-6 w-6 animate-spin" /> : <Image className="h-6 w-6" />}{loadingPhotoId === entry.id ? 'Cargando foto...' : 'Ver foto'}</button>}
             <div className="flex items-center gap-3 p-3">
-              {entry.avatarPath ? <img src={entry.avatarPath} alt="" className="h-10 w-10 rounded-full object-cover" /> : <div className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-800 font-bold text-slate-400">{entry.displayName.slice(0,1).toUpperCase()}</div>}
+              <button type="button" onClick={() => setProfileEntry({ userId: entry.userId, displayName: entry.displayName, avatarPath: entry.avatarPath, catchCount: 0, totalWeightKg: 0, biggestWeightKg: 0 } as RankingEntry)}>{entry.avatarPath ? <img src={entry.avatarPath} alt="" className="h-10 w-10 rounded-full object-cover" /> : <div className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-800 font-bold text-slate-400">{entry.displayName.slice(0,1).toUpperCase()}</div>}</button>
               <div className="min-w-0 flex-1"><p className="font-semibold text-white">{entry.species}{entry.weightKg != null ? ` · ${formatWeight(entry.weightKg)}` : ''}{entry.lengthCm != null ? ` · ${entry.lengthCm} cm` : ''}</p><p className="truncate text-xs text-slate-400">{entry.displayName}{entry.userId === currentUserId ? ' · Tú' : ''} · {new Date(entry.caughtAt ?? entry.createdAt).toLocaleDateString('es-ES')}</p></div>
             </div>
             <CatchSocial catchId={entry.id} currentUserId={currentUserId} currentDisplayName={currentDisplayName} />
@@ -139,6 +141,7 @@ export function RankingScreen({ entries, currentUserId, loading, error, onRetry,
             return (
               <li
                 key={entry.userId}
+                onClick={() => setProfileEntry(entry)}
                 className={`flex items-center gap-3 rounded-2xl border p-3 ${
                   isCurrentUser
                     ? 'border-sky-500 bg-sky-500/15'
@@ -171,6 +174,7 @@ export function RankingScreen({ entries, currentUserId, loading, error, onRetry,
         </ol>
       )}
       </>)}
+      {profileEntry && <UserProfile entry={profileEntry} onClose={() => setProfileEntry(null)} />}
     </section>
   );
 }

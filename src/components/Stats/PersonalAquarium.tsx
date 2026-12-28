@@ -18,6 +18,21 @@ export function speciesShape(species: string): Shape {
   if (s.includes('congrio') || s.includes('anguila')) return 'eel';
   return 'fish';
 }
+export function aquariumSize(species: string, weightKg?: number, lengthCm?: number): number {
+  const sp = normalize(species);
+  // Talla típica real (cm) de las fichas Peixedex
+  const typicalCm: Array<[string, number]> = [
+    ['salmonete real', 12], ['apogon', 12], ['gobio', 12], ['fula', 12], ['necora', 7],
+    ['bogavante', 32], ['caballa', 32], ['cabracho', 28], ['calamar', 22], ['choco', 20], ['sepia', 20],
+    ['congrio', 115], ['dorada', 35], ['faneca', 23], ['jurel', 25], ['xurel', 25], ['lubina', 50],
+    ['mujol', 40], ['aguja', 55], ['pintarroja', 55], ['pulpo', 75], ['sargo', 26],
+  ];
+  const found = typicalCm.find(([name]) => sp.includes(name));
+  const cm = lengthCm && lengthCm > 0 ? lengthCm : found?.[1] ?? 30;
+  // Proporción por talla real con raíz cuadrada para que quepa en pantalla: 7cm→~40px, 115cm→~128px
+  const size = 15 * Math.sqrt(cm) * (weightKg ? Math.min(1.15, Math.max(0.9, 0.95 + weightKg * 0.03)) : 1);
+  return Math.round(Math.min(132, Math.max(38, size)));
+}
 function Animal({ shape, color }: { shape: Shape; color: string }) {
   if (shape === 'squid') return <svg viewBox="0 0 100 100" className="h-full w-full drop-shadow-lg"><polygon points="50,4 24,58 76,58" fill={color}/>{[30,42,54,66].map(x=><path key={x} d={`M${x} 58 q-4 18 2 34`} stroke={color} strokeWidth="6" fill="none" strokeLinecap="round"/>)}<circle cx="42" cy="46" r="5" fill="white"/><circle cx="43" cy="46" r="2.5" fill="#020617"/></svg>;
   if (shape === 'cuttlefish') return <svg viewBox="0 0 120 90" className="h-full w-full drop-shadow-lg"><ellipse cx="60" cy="36" rx="52" ry="30" fill={color}/>{[35,50,65,80].map(x=><path key={x} d={`M${x} 62 q-3 14 2 24`} stroke={color} strokeWidth="6" fill="none" strokeLinecap="round"/>)}<circle cx="88" cy="30" r="6" fill="white"/><circle cx="90" cy="30" r="3" fill="#020617"/></svg>;
@@ -68,7 +83,7 @@ export function PersonalAquarium({ catches, onClose }: { catches: CatchLog[]; on
     return () => cancelAnimationFrame(raf);
   }, [visible]);
   return createPortal(
-    <div className="fixed inset-0 z-[100] touch-none overflow-hidden overscroll-none bg-cover bg-center" style={{ backgroundImage: `url(${new Date().getHours() >= 20 || new Date().getHours() < 7 ? '/aquarium/fondo-pecera-noche.jpg' : '/aquarium/fondo-pecera.jpg'})` }} role="dialog" aria-label="Mi pecera">
+    <div className="fixed inset-0 z-[2200] touch-none overflow-hidden overscroll-none bg-cover bg-center" style={{ backgroundImage: `url(${new Date().getHours() >= 20 || new Date().getHours() < 7 ? '/aquarium/fondo-pecera-noche.jpg' : '/aquarium/fondo-pecera.jpg'})` }} role="dialog" aria-label="Mi pecera">
       <header className="relative z-30 flex items-center justify-between p-4 pt-[max(1rem,env(safe-area-inset-top))] text-white">
         <div><h2 className="text-xl font-black">🐠 Mi pecera</h2><p className="text-sm text-sky-100">{catches.length} capturas · {new Set(catches.map(c=>normalize(c.species))).size} especies</p></div>
         
@@ -76,7 +91,7 @@ export function PersonalAquarium({ catches, onClose }: { catches: CatchLog[]; on
       <button onClick={onClose} aria-label="Cerrar pecera" className="fixed bottom-28 right-4 z-[120] flex h-12 w-12 items-center justify-center rounded-full bg-slate-950/80 text-2xl font-black text-white shadow-2xl ring-2 ring-white/70">✕</button>
       {Array.from({length:28}).map((_,i)=><span key={i} className="aquarium-bubble" style={{left:`${(i*37)%96}%`,bottom:`${(i*23)%70}%`,width:5+(i%5)*3,height:5+(i%5)*3,animationDelay:`${(i%9)*0.7}s`}} />)}
       {visible.map((item,i)=>{
-        const size = Math.min(118, Math.max(52, 58 + (item.weightKg ?? 0.4) * 16));
+        const size = aquariumSize(item.species, item.weightKg, item.lengthCm);
         const left = 4 + ((i * 29) % 78); const top = 15 + ((i * 17) % 62); const reverse = i % 2 === 1;
         const color = COLORS[normalize(item.species)] ?? '#7dd3fc';
         const shape = speciesShape(item.species);
