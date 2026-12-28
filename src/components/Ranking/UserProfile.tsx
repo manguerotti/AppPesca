@@ -23,7 +23,7 @@ export function UserProfile({ entry, onClose }: { entry: RankingEntry; onClose: 
       <div className="mx-auto max-w-2xl space-y-4">
         <div className="flex items-center gap-3">
           {entry.avatarPath ? <img src={entry.avatarPath} alt="" className="h-16 w-16 rounded-full object-cover" /> : <div className="flex h-16 w-16 items-center justify-center rounded-full bg-slate-800 text-2xl font-black text-slate-300">{entry.displayName.slice(0,1).toUpperCase()}</div>}
-          <div className="flex-1"><p className="text-2xl font-black">{entry.displayName}</p><p className="text-sm text-slate-400">{entry.catchCount} capturas · {formatWeight(entry.totalWeightKg)}</p></div>
+          <div className="flex-1"><p className="text-2xl font-black">{entry.displayName}</p><p className="text-sm text-slate-400">{catches.length || entry.catchCount} capturas</p></div>
           <button onClick={onClose} aria-label="Cerrar perfil" className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-800"><X className="h-5 w-5" /></button>
         </div>
         {loading ? <p className="flex items-center gap-2 text-slate-400"><Loader2 className="h-5 w-5 animate-spin" /> Cargando perfil...</p> : error ? <p className="text-rose-300">{error}</p> : <>
@@ -34,7 +34,7 @@ export function UserProfile({ entry, onClose }: { entry: RankingEntry; onClose: 
             <span className="mt-1 block text-sm text-sky-100">Sus capturas nadando, cada una con su forma</span>
           </button>
           <div className="grid grid-cols-2 gap-3 text-sm">
-            {[['Capturas', String(entry.catchCount)],['Peso total', formatWeight(entry.totalWeightKg)],['Mayor captura', entry.biggestSpecies ? `${formatWeight(entry.biggestWeightKg)} · ${entry.biggestSpecies}` : formatWeight(entry.biggestWeightKg)],['Especies', String(species)]].map(([l,v]) => <div key={l} className="rounded-2xl border border-slate-800 bg-slate-900 p-4"><p className="text-slate-400">{l}</p><p className="mt-1 text-lg font-black">{v}</p></div>)}
+            {[['Capturas', String(catches.length)],['Peso total', formatWeight(catches.reduce((a,c)=>a+(c.weightKg??0),0))],['Mayor captura', (()=>{const b=[...catches].sort((a,b)=>(b.weightKg??0)-(a.weightKg??0))[0]; return b ? `${formatWeight(b.weightKg??0)} · ${b.species}` : '—';})()],['Especies', String(species)]].map(([l,v]) => <div key={l} className="rounded-2xl border border-slate-800 bg-slate-900 p-4"><p className="text-slate-400">{l}</p><p className="mt-1 text-lg font-black">{v}</p></div>)}
           </div>
         </>}
       </div>
