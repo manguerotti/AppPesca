@@ -35,6 +35,19 @@ describe('TideChart', () => {
     expect(screen.getByText('12/04 · 02:00')).toBeInTheDocument();
   });
 
+  it('compacts the tide card while preserving the chart viewport height', () => {
+    render(<TideChart tides={rangeTides} currentTimeIso="2026-04-11T00:00" />);
+
+    const heading = screen.getByRole('heading', { name: 'Curva de mareas (72h)' });
+    const tideCard = heading.closest('.rounded-2xl');
+    const eventCard = screen.getByText('11/04 · 08:00').closest('.rounded-xl');
+
+    expect(tideCard).toHaveClass('p-3');
+    expect(heading.parentElement).toHaveClass('flex', 'items-center', 'justify-between');
+    expect(screen.getByRole('region')).toHaveClass('h-52');
+    expect(eventCard).toHaveClass('py-1.5');
+  });
+
   it('opens the scroll viewport at the current full date and hour', () => {
     const { rerender } = render(
       <TideChart tides={rangeTides} currentTimeIso="2026-04-11T00:00" />
