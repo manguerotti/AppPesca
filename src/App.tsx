@@ -202,7 +202,8 @@ export default function App() {
   const [userId, setUserId] = useState<string>('');
   const [loading, setLoading] = useState(true);
 
-  const [selectedSpotId, setSelectedSpotId] = useState<string>(spots[0]?.id ?? 'samil');
+  const [selectedSpotId, setSelectedSpotId] = useState<string>(() => localStorage.getItem('apppesca-last-spot') ?? spots[0]?.id ?? 'samil');
+  useEffect(() => { if (selectedSpotId) localStorage.setItem('apppesca-last-spot', selectedSpotId); }, [selectedSpotId]);
   const [selectedDayKey, setSelectedDayKey] = useState(() => getLocalDateKey(new Date()));
   const [selectedHourIso, setSelectedHourIso] = useState<string | null>(null);
   const [isAddSpotOpen, setIsAddSpotOpen] = useState(false);
