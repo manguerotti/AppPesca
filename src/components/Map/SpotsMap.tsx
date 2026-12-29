@@ -156,19 +156,17 @@ export function SpotsMap({
           </button>
         </div>
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3">
           {spots.map((spot) => {
             const catchCount = spotCatchCounts[spot.id] ?? 0;
             return (
-              <article key={spot.id} className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
+              <article key={spot.id} className={`rounded-3xl border p-4 ${spot.id===selectedSpotId?"border-cyan-400 bg-cyan-950/40 shadow-[0_0_18px_rgba(34,211,238,.25)]":"border-slate-800 bg-slate-900/70"}`}>
                 <div className="flex items-start justify-between gap-3">
                   <button type="button" onClick={() => onSelectSpot(spot)} className="min-w-0 text-left">
                     <h3 className="truncate font-bold text-white">{spot.name}</h3>
-                    <p className="mt-1 text-xs capitalize text-slate-400">
-                      {spot.type} · Mira a {spot.facingAngle}°
-                    </p>
+                    <p className="mt-2 flex flex-wrap gap-2 text-xs"><span className="rounded-full border border-slate-700 px-2 py-1 capitalize text-slate-300">⚓ {spot.type}</span><span className="rounded-full border border-slate-700 px-2 py-1 text-slate-300">🧭 {spot.facingAngle}°</span></p>
                     <p className="mt-1 text-xs text-slate-500">
-                      {catchCount} {catchCount === 1 ? 'captura asociada' : 'capturas asociadas'}
+                      🐟 {catchCount} {catchCount === 1 ? 'captura' : 'capturas'}
                     </p>
                   </button>
                   <div className="flex shrink-0">
