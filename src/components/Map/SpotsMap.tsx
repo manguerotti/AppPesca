@@ -2,11 +2,12 @@
 
 import { useState, useEffect } from 'react';
 import { MapContainer, TileLayer, WMSTileLayer, Marker, Popup, useMapEvents, ScaleControl, useMap } from 'react-leaflet';
-import { Layers, MapPin, Pencil, Plus, Minus, Compass, Maximize, Minimize, Trash2, X } from 'lucide-react';
+import { Layers, Plus, Minus, Compass, Maximize, Minimize, Trash2, X } from 'lucide-react';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 import type { Spot } from '../../types/fishing';
 import { getSpotDeletionBlockMessage } from '../../lib/spot-deletion';
+import { MySpotsList } from './MySpotsList';
 
 const markerIcon = L.icon({
   iconUrl: '/marker-pesca.png',
@@ -136,67 +137,18 @@ export function SpotsMap({
       )}
     </div>
 
-    <section className="mt-4 space-y-3" aria-labelledby="spots-list-title">
-      <div className="flex items-center justify-between gap-3">
-        <h2 id="spots-list-title" className="text-base font-bold text-white">Mis spots</h2>
-        <span className="text-xs text-slate-400">{spots.length} {spots.length === 1 ? 'spot' : 'spots'}</span>
-      </div>
-
-      {spots.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-800 p-8 text-center">
-          <MapPin className="mx-auto h-6 w-6 text-sky-400" />
-          <p className="mt-3 text-sm font-medium text-white">Todavía no tienes spots</p>
-          <p className="mt-1 text-sm text-slate-400">Crea tu primer spot para ver su previsión de pesca.</p>
-          <button
-            type="button"
-            onClick={onOpenAddSpot}
-            className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-sky-500 px-3 py-2 text-xs font-semibold text-slate-950 hover:bg-sky-400"
-          >
-            <Plus className="h-4 w-4" /> Nuevo spot
-          </button>
-        </div>
-      ) : (
-        <div className="grid gap-3 sm:grid-cols-2">
-          {spots.map((spot) => {
-            const catchCount = spotCatchCounts[spot.id] ?? 0;
-            return (
-              <article key={spot.id} className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
-                <div className="flex items-start justify-between gap-3">
-                  <button type="button" onClick={() => onSelectSpot(spot)} className="min-w-0 text-left">
-                    <h3 className="truncate font-bold text-white">{spot.name}</h3>
-                    <p className="mt-1 text-xs capitalize text-slate-400">
-                      {spot.type} · Mira a {spot.facingAngle}°
-                    </p>
-                    <p className="mt-1 text-xs text-slate-500">
-                      {catchCount} {catchCount === 1 ? 'captura asociada' : 'capturas asociadas'}
-                    </p>
-                  </button>
-                  <div className="flex shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => onEditSpot(spot)}
-                    className="rounded-lg p-2 text-slate-400 hover:bg-sky-500/10 hover:text-sky-400"
-                    aria-label={`Editar spot ${spot.name}`}
-                  >
-                    <Pencil className="h-4 w-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => { setDeleteError(''); setConfirming(spot); }}
-                    className="rounded-lg p-2 text-slate-400 hover:bg-rose-500/10 hover:text-rose-400"
-                    aria-label={`Borrar spot ${spot.name}`}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                  </div>
-                </div>
-                {spot.notes && <p className="mt-2 text-xs italic text-slate-400">{spot.notes}</p>}
-              </article>
-            );
-          })}
-        </div>
-      )}
-    </section>
+    <MySpotsList
+      spots={spots}
+      selectedSpotId={selectedSpotId}
+      spotCatchCounts={spotCatchCounts}
+      onSelectSpot={onSelectSpot}
+      onOpenAddSpot={onOpenAddSpot}
+      onEditSpot={onEditSpot}
+      onRequestDeleteSpot={(spot) => {
+        setDeleteError('');
+        setConfirming(spot);
+      }}
+    />
 
     {confirming && (
       <div className="fixed inset-0 z-[2100] flex items-center justify-center bg-black/70 p-4">

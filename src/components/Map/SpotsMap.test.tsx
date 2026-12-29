@@ -10,11 +10,19 @@ vi.mock('react-leaflet', () => ({
   WMSTileLayer: () => null,
   Marker: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
   Popup: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  ScaleControl: () => null,
+  useMap: () => ({ zoomIn: vi.fn(), zoomOut: vi.fn(), flyTo: vi.fn(), getZoom: () => 12 }),
   useMapEvents: () => null,
 }));
 
 vi.mock('leaflet', () => ({
-  default: { icon: () => ({}) },
+  default: {
+    icon: () => ({}),
+    DomEvent: {
+      disableClickPropagation: vi.fn(),
+      disableScrollPropagation: vi.fn(),
+    },
+  },
 }));
 
 const spots: Spot[] = [
