@@ -82,7 +82,7 @@ export function SpotsMap({
   return (
     <>
     <div className="relative h-[58vh] min-h-[360px] max-h-[560px] w-full overflow-hidden rounded-2xl border border-slate-800">
-      <button onClick={()=>(document.querySelector('.leaflet-container')?.parentElement as HTMLElement)?.requestFullscreen?.()} className="absolute bottom-3 right-3 z-[500] rounded-full bg-slate-900/90 px-3 py-2 text-white shadow" aria-label="Pantalla completa">{isFullscreen?<Minimize className="h-5 w-5"/>:<Maximize className="h-5 w-5"/>}</button><MapContainer center={center} zoom={12} zoomControl={false} className="h-full w-full z-0">
+      <button onClick={()=>{if(document.fullscreenElement){document.exitFullscreen();}else{(document.querySelector('.leaflet-container')?.parentElement as HTMLElement)?.requestFullscreen?.();}}} className="absolute bottom-3 right-3 z-[500] rounded-full bg-slate-900/90 px-3 py-2 text-white shadow" aria-label="Pantalla completa">{isFullscreen?<Minimize className="h-5 w-5"/>:<Maximize className="h-5 w-5"/>}</button><MapContainer center={center} zoom={12} zoomControl={false} className="h-full w-full z-0">
         {onMapClick && <MapClickHandler onMapClick={onMapClick} />}<ZoomCapsule /><CompassButton center={center} />
         <ScaleControl position="topleft" imperial={false} metric /><TileLayer key={layer} className={layer==='dark'?'nautical-dark-tiles':''}
             url={LAYERS[layer].url}
