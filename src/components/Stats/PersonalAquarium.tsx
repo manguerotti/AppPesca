@@ -83,7 +83,7 @@ export function PersonalAquarium({ catches, onClose }: { catches: CatchLog[]; on
     return () => cancelAnimationFrame(raf);
   }, [visible]);
   return createPortal(
-    <div className="fixed inset-0 z-[2200] touch-none overflow-hidden overscroll-none bg-cover bg-center" style={{ backgroundImage: `url(${new Date().getHours() >= 20 || new Date().getHours() < 7 ? '/aquarium/fondo-pecera-noche.jpg' : '/aquarium/fondo-pecera.jpg'})` }} role="dialog" aria-label="Mi pecera">
+    <div className="fixed inset-0 z-[2200] touch-none overflow-hidden overscroll-none bg-cover bg-center" style={{ backgroundImage: `url(${new Date().getHours() >= 20 || new Date().getHours() < 7 ? '/aquarium/fondo-pecera-noche.jpg' : '/aquarium/fondo-pecera.jpg'})` }} role="dialog" aria-label="Mi pecera" onClick={() => setSelected(null)}>
       <header className="relative z-30 flex items-center justify-between p-4 pt-[max(1rem,env(safe-area-inset-top))] text-white">
         <div><h2 className="text-xl font-black">🐠 Mi pecera</h2><p className="text-sm text-sky-100">{catches.length} capturas · {new Set(catches.map(c=>normalize(c.species))).size} especies</p></div>
         
@@ -98,7 +98,7 @@ export function PersonalAquarium({ catches, onClose }: { catches: CatchLog[]; on
         const fast = ['caballa','jurel','xurel','pez aguja','aguja'].includes(normalize(item.species));
         const zoneTop = shape === 'octopus' || shape === 'lobster' ? 78 : shape === 'cuttlefish' || shape === 'eel' ? 64 : shape === 'squid' ? 42 : top;
         const behavior = shape === 'squid' ? 'aquarium-jet' : shape === 'octopus' || shape === 'lobster' ? 'aquarium-crawl' : shape === 'eel' ? 'aquarium-undulate' : shape === 'cuttlefish' ? 'aquarium-hover' : fast ? 'aquarium-fast' : 'aquarium-animal';
-        return <button ref={el => { animalRefs.current[i] = el; }} key={item.id} onClick={()=>setSelected(item)} aria-label={`${item.species} en la pecera`} className="absolute left-0 top-0 will-change-transform" style={{width:size,height:size*0.72,transform:`translate(${left}vw, ${zoneTop}vh) scaleX(${reverse?-1:1})`}}>
+        return <button ref={el => { animalRefs.current[i] = el; }} key={item.id} onClick={(e)=>{e.stopPropagation();setSelected(item);}} aria-label={`${item.species} en la pecera`} className="absolute left-0 top-0 will-change-transform" style={{width:size,height:size*0.72,transform:`translate(${left}vw, ${zoneTop}vh) scaleX(${reverse?-1:1})`}}>
           {true ? <img src={`/aquarium/${['choco','sepia'].includes(normalize(item.species)) ? 'choco' : ['caballa','pulpo','congrio','mujol','dorada','sargo','lubina','jurel','bogavante','calamar','faneca','pintarroja'].includes(normalize(item.species)) ? normalize(item.species) === 'xurel' ? 'jurel' : normalize(item.species) : normalize(item.species).includes('cabracho') ? 'cabracho' : normalize(item.species).includes('salmonete real') || normalize(item.species).includes('apogon') ? 'salmonete-real' : normalize(item.species).includes('necora') ? 'necora' : normalize(item.species).includes('gobio') ? 'gobio-negro' : normalize(item.species).includes('fula') ? 'fula-negra' : normalize(item.species).includes('aguja') ? 'pez-aguja' : 'pez-generico'}.png`} alt="" className="h-full w-full object-contain drop-shadow-lg" /> : <Animal shape={shape} color={color}/>}
         </button>;
       })}
