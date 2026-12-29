@@ -1,6 +1,6 @@
 /// <reference types="vite/client" />
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { MapContainer, TileLayer, WMSTileLayer, Marker, Popup, useMapEvents, ScaleControl, useMap } from 'react-leaflet';
 import { Layers, MapPin, Pencil, Plus, Minus, Compass, Trash2, X } from 'lucide-react';
 import 'leaflet/dist/leaflet.css';
@@ -49,7 +49,7 @@ export function SpotsMap({
   spotCatchCounts,
   onMapClick,
 }: SpotsMapProps) {
-  const [layer, setLayer] = useState<'dark' | 'satellite'>(() => localStorage.getItem('apppesca-map-base') === 'satellite' ? 'satellite' : 'dark');
+  const [isFullscreen,setIsFullscreen]=useState(false); const [layer, setLayer] = useState<'dark' | 'satellite'>(() => localStorage.getItem('apppesca-map-base') === 'satellite' ? 'satellite' : 'dark');
   const [overlays, setOverlays] = useState<Record<'bathymetry' | 'substrate' | 'temperature', boolean>>(() => { try { return { bathymetry: false, substrate: false, temperature: false, ...JSON.parse(localStorage.getItem('apppesca-map-overlays') ?? '{}') }; } catch { return { bathymetry: false, substrate: false, temperature: false }; } });
   const [layersOpen, setLayersOpen] = useState(false);
   const toggleOverlay = (key: 'bathymetry' | 'substrate' | 'temperature' | 'temperature') => setOverlays((prev) => { const next = { ...prev, [key]: !prev[key] }; localStorage.setItem('apppesca-map-overlays', JSON.stringify(next)); return next; });
@@ -74,7 +74,7 @@ export function SpotsMap({
   };
 
   const temperatureDate = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
-  const activeSpot = spots.find((s) => s.id === selectedSpotId) ?? spots[0];
+  useEffect(()=>{const h=()=>setIsFullscreen(!!document.fullscreenElement);document.addEventListener('fullscreenchange',h);return()=>document.removeEventListener('fullscreenchange',h);},[]); const activeSpot = spots.find((s) => s.id === selectedSpotId) ?? spots[0];
   const center: [number, number] = activeSpot
     ? [activeSpot.lat, activeSpot.lon]
     : [42.2328, -8.7226]; // Vigo por defecto
@@ -82,7 +82,7 @@ export function SpotsMap({
   return (
     <>
     <div className="relative h-[58vh] min-h-[360px] max-h-[560px] w-full overflow-hidden rounded-2xl border border-slate-800">
-      <button onClick={()=>(document.querySelector('.leaflet-container')?.parentElement as HTMLElement)?.requestFullscreen?.()} className="absolute bottom-3 right-3 z-[500] rounded-full bg-slate-900/90 px-3 py-2 text-white shadow" aria-label="Pantalla completa">{typeof document!=='undefined'&&document.fullscreenElement?'🗕':'⛶'}</button><MapContainer center={center} zoom={12} zoomControl={false} className="h-full w-full z-0">
+      <button onClick={()=>(document.querySelector('.leaflet-container')?.parentElement as HTMLElement)?.requestFullscreen?.()} className="absolute bottom-3 right-3 z-[500] rounded-full bg-slate-900/90 px-3 py-2 text-white shadow" aria-label="Pantalla completa">{isFullscreen?'🗕':'⛶'}</button><MapContainer center={center} zoom={12} zoomControl={false} className="h-full w-full z-0">
         {onMapClick && <MapClickHandler onMapClick={onMapClick} />}<ZoomCapsule /><CompassButton center={center} />
         <ScaleControl position="topleft" imperial={false} metric /><TileLayer key={layer} className={layer==='dark'?'nautical-dark-tiles':''}
             url={LAYERS[layer].url}
