@@ -1,8 +1,8 @@
 /// <reference types="vite/client" />
 
 import { useState } from 'react';
-import { MapContainer, TileLayer, WMSTileLayer, Marker, Popup, useMapEvents, ScaleControl } from 'react-leaflet';
-import { Layers, MapPin, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { MapContainer, TileLayer, WMSTileLayer, Marker, Popup, useMapEvents, ScaleControl, useMap } from 'react-leaflet';
+import { Layers, MapPin, Pencil, Plus, Minus, Compass, Trash2, X } from 'lucide-react';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 import type { Spot } from '../../types/fishing';
@@ -82,9 +82,9 @@ export function SpotsMap({
   return (
     <>
     <div className="relative h-[58vh] min-h-[360px] max-h-[560px] w-full overflow-hidden rounded-2xl border border-slate-800">
-      <button onClick={()=>(document.querySelector('.leaflet-container')?.parentElement as HTMLElement)?.requestFullscreen?.()} className="absolute bottom-3 right-3 z-[500] rounded-full bg-slate-900/90 px-3 py-2 text-white shadow" aria-label="Pantalla completa">⛶</button><div className="absolute bottom-3 left-3 z-[500] flex h-11 w-11 flex-col items-center justify-center rounded-full bg-slate-900/90 text-white shadow" aria-label="Norte"><span className="text-[10px] leading-none text-red-400">▲</span><span className="text-xs font-black leading-none">N</span></div><style>{`.leaflet-tile{filter:invert(92%) hue-rotate(185deg) brightness(.8) saturate(.55) contrast(.95)}.leaflet-bar{border-radius:999px;overflow:hidden;border:1px solid rgba(56,189,248,.5)}.leaflet-bar a{background:rgba(8,47,73,.85);color:#7dd3fc;border:none}.leaflet-control-scale-line{background:rgba(8,47,73,.85);color:#e0f2fe;border:1px solid rgba(56,189,248,.5);border-radius:8px}`}</style><MapContainer center={center} zoom={12} className="h-full w-full z-0">
-        {onMapClick && <MapClickHandler onMapClick={onMapClick} />}
-        <ScaleControl position="topleft" imperial={false} /><TileLayer
+      <button onClick={()=>(document.querySelector('.leaflet-container')?.parentElement as HTMLElement)?.requestFullscreen?.()} className="absolute bottom-3 right-3 z-[500] rounded-full bg-slate-900/90 px-3 py-2 text-white shadow" aria-label="Pantalla completa">⛶</button><div className="absolute bottom-3 left-3 z-[500] flex h-11 w-11 flex-col items-center justify-center rounded-full bg-slate-900/90 text-white shadow" aria-label="Norte"><span className="text-[10px] leading-none text-red-400">▲</span><span className="text-xs font-black leading-none">N</span></div><MapContainer center={center} zoom={12} zoomControl={false} className="h-full w-full z-0">
+        {onMapClick && <MapClickHandler onMapClick={onMapClick} />}<ZoomCapsule /><CompassButton center={center} />
+        <ScaleControl position="topleft" imperial={false} metric /><TileLayer key={layer} className={layer==='dark'?'nautical-dark-tiles':''}
             url={LAYERS[layer].url}
             attribution={LAYERS[layer].attribution}
             
@@ -245,3 +245,5 @@ function MapClickHandler({ onMapClick }: { onMapClick: (lat: number, lon: number
   });
   return null;
 }
+function ZoomCapsule(){const map=useMap();return <div className="absolute left-3 top-3 z-[1000] flex flex-col rounded-full border border-cyan-500/30 bg-slate-900/75 backdrop-blur-md"><button aria-label="Acercar" className="p-2 text-cyan-400" onClick={()=>map.zoomIn()}><Plus className="h-5 w-5"/></button><button aria-label="Alejar" className="p-2 text-cyan-400" onClick={()=>map.zoomOut()}><Minus className="h-5 w-5"/></button></div>}
+function CompassButton({center}:{center:[number,number]}){const map=useMap();return <button aria-label="Norte, centrar spot" onClick={()=>map.flyTo(center,map.getZoom(),{animate:true})} className="absolute bottom-8 left-3 z-[1000] flex h-12 w-12 flex-col items-center justify-center rounded-full border border-cyan-400/40 bg-slate-900/75 text-cyan-400 backdrop-blur-md"><span className="text-[9px] font-black leading-none">N</span><Compass className="h-5 w-5"/></button>}

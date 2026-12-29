@@ -59,3 +59,8 @@
 .aquarium-hover { animation: aquarium-hover ease-in-out infinite; }
 .aquarium-fast { animation: aquarium-fast ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .aquarium-jet,.aquarium-crawl,.aquarium-undulate,.aquarium-hover,.aquarium-fast { animation: none; } }
+.nautical-dark-tiles{filter:invert(100%) hue-rotate(195deg) brightness(82%) contrast(105%) saturate(135%)}
+.leaflet-control-scale-line{background:rgba(2,6,23,.75);color:#e0f2fe;border-color:rgba(56,189,248,.35)}
+.leaflet-top.leaflet-left .leaflet-control-scale{margin-top:102px;margin-left:12px}
+.leaflet-control-attribution{background:rgba(2,6,23,.75)!important;color:#94a3b8!important}
+.leaflet-control-attribution a{color:#7dd3fc!important}
