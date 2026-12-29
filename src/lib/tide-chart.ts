@@ -6,6 +6,16 @@ export function getTideChartTicks(hourly: readonly TideSeriesPoint[]): string[] 
   return hourly.map(({ time }) => time);
 }
 
+export function getTideChartTickLabels(
+  hourly: readonly TideSeriesPoint[],
+  step = 3
+): string[] {
+  return hourly
+    .map(({ time }, index) => ({ time, index }))
+    .filter(({ index }) => index % step === 0)
+    .map(({ time }) => time);
+}
+
 export function formatTideAxisTick(time: string): string {
   return time.slice(11, 16);
 }

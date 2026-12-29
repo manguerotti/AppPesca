@@ -16,6 +16,7 @@ import {
   formatTideTooltipLabel,
   getCurrentMarkerTime,
   getInitialTideScrollLeft,
+  getTideChartTickLabels,
   getTideChartTicks,
   getUpcomingTideEvents,
   TIDE_CHART_POINT_WIDTH,
@@ -59,7 +60,7 @@ function TideAxisTick({ x = 0, y = 0, payload }: TideAxisTickProps) {
 export function TideChart({ tides, currentTimeIso }: TideChartProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const chartData = useMemo(() => tides.hourly, [tides.hourly]);
-  const ticks = useMemo(() => getTideChartTicks(chartData), [chartData]);
+  const ticks = useMemo(() => getTideChartTickLabels(chartData), [chartData]);
   const currentMarkerTime = getCurrentMarkerTime(chartData, currentTimeIso);
   const [visibleStartIso, setVisibleStartIso] = useState(chartData[0]?.time);
   const nextEvents = getUpcomingTideEvents(tides.events, visibleStartIso);
