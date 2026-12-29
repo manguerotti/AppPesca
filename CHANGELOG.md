@@ -2,6 +2,13 @@
 
 Historial de versiones en lenguaje para usuarios. Estas notas se pueden copiar tal cual para compartirlas, por ejemplo en WhatsApp.
 
+## 1.15.0 — 29 de diciembre de 2026
+
+- 🗺️ Mapa rediseñado: estilo náutico oscuro, brújula, regla de distancias, pantalla completa y nuevo marker.
+- 🔐 Códigos de invitación de un solo uso.
+- 🐠 En la pecera, tocar fuera cierra el detalle del pez.
+- 📍 La app recuerda el último spot que estabas usando.
+
 ## 1.14.0 — 28 de diciembre de 2026
 
 - 🔐 Código de invitación para crear cuenta nueva.
