@@ -1,7 +1,7 @@
 /// <reference types="vite/client" />
 
 import { useState } from 'react';
-import { MapContainer, TileLayer, Marker, Popup, useMapEvents } from 'react-leaflet';
+import { MapContainer, TileLayer, Marker, Popup, useMapEvents, ScaleControl } from 'react-leaflet';
 import { Layers, Plus } from 'lucide-react';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
@@ -51,9 +51,9 @@ export function SpotsMap({
 
   return (
     <div className="relative h-[calc(100vh-140px)] min-h-[420px] w-full overflow-hidden rounded-2xl border border-slate-800">
-      <MapContainer center={center} zoom={12} className="h-full w-full z-0">
+      <><div className="absolute bottom-3 left-3 z-[500] flex h-11 w-11 items-center justify-center rounded-full bg-slate-900/90 text-white shadow" aria-label="Norte"><span className="text-xs font-black"><span className="text-red-400">▲</span><br/>N</span></div><MapContainer center={center} zoom={12} className="h-full w-full z-0">
         {onMapClick && <MapClickHandler onMapClick={onMapClick} />}
-        <TileLayer
+        <ScaleControl position="topleft" imperial={false} /><TileLayer
             url={LAYERS[layer].url}
             attribution={LAYERS[layer].attribution}
             className={layer === 'dark' ? 'dark-map-tiles' : ''}
