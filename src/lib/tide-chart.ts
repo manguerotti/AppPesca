@@ -1,6 +1,6 @@
 import type { TideEvent, TideSeriesPoint } from '../api/tides';
 
-export const TIDE_CHART_POINT_WIDTH = 48;
+export const TIDE_CHART_POINT_WIDTH = 24;
 
 export function getTideChartTicks(hourly: readonly TideSeriesPoint[]): string[] {
   return hourly.map(({ time }) => time);

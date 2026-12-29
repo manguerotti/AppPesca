@@ -36,11 +36,17 @@ describe('tide chart helpers', () => {
     expect(formatTideTooltipLabel('2026-04-12T06:00')).toBe('12/04/2026 · 06:00');
   });
 
-  it('centers the initial scroll on the matching full date and hour', () => {
-    expect(
-      getInitialTideScrollLeft(hourly, '2026-04-12T06:00', 320, 48)
-    ).toBe(1280);
-    expect(getInitialTideScrollLeft(hourly, '2026-04-11T00:00', 320, 48)).toBe(0);
+  it('centra el desplazamiento inicial con 24 px de espaciado por hora', () => {
+    // 2026-04-12T06:00 es el índice 30: 30 × 24 − 320 / 2 = 560
+    expect(getInitialTideScrollLeft(hourly, '2026-04-12T06:00', 320)).toBe(560);
+    // 2026-04-11T00:00 es el índice 0: se queda en el límite izquierdo
+    expect(getInitialTideScrollLeft(hourly, '2026-04-11T00:00', 320)).toBe(0);
+  });
+
+  it('avanza exactamente 24 px por cada hora adicional en el scroll', () => {
+    const seis = getInitialTideScrollLeft(hourly, '2026-04-12T06:00', 320);
+    const siete = getInitialTideScrollLeft(hourly, '2026-04-12T07:00', 320);
+    expect(siete - seis).toBe(24);
   });
 
   it('builds the current local hour key independently of the selected forecast hour', () => {

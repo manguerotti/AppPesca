@@ -57,7 +57,7 @@ describe('TideChart', () => {
 
     rerender(<TideChart tides={rangeTides} currentTimeIso="2026-04-12T06:00" />);
 
-    expect(viewport.scrollLeft).toBe(1280);
+    expect(viewport.scrollLeft).toBe(560);
   });
 
   it('explains when the selected date has no tide data', () => {
