@@ -1,6 +1,7 @@
 import { Cloud, CloudDrizzle, CloudRain, CloudSun, Droplets, Sun, Wind } from 'lucide-react';
 import { getWeatherKind, getWeatherLabel, summarizeWeatherDays, type WeatherKind } from '../../lib/weather-forecast';
 import type { ForecastHour } from '../../types/fishing';
+import { IndicatorChart } from './IndicatorCharts';
 
 const ICON_COLORS: Record<WeatherKind, string> = { sunny: 'text-amber-300', 'partly-cloudy': 'text-amber-200', cloudy: 'text-slate-300', drizzle: 'text-sky-300', rain: 'text-blue-400' };
 const ICONS: Record<WeatherKind, typeof Sun> = {
@@ -76,6 +77,7 @@ export function WeatherForecast({ forecast, selectedHour }: WeatherForecastProps
           );
         })}
       </div>
+      <IndicatorChart title="Temperatura y sensación" value={`${Math.round(selectedHour.temperature)}° · sensación ${selectedHour.apparentTemperature == null ? '--' : `${Math.round(selectedHour.apparentTemperature)}°`}`} forecast={forecast} selectedHour={selectedHour} series={[{ label: 'Temperatura', values: forecast.map((h) => h.temperature), color: '#fb7185', format: (v) => `${Math.round(v)}°` }, { label: 'Sensación', values: forecast.map((h) => h.apparentTemperature ?? null), color: '#fda4af', dashed: true, format: (v) => `${Math.round(v)}°` }]} />
     </section>
   );
 }

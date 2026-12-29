@@ -557,7 +557,7 @@ export default function App() {
   const hourlyScoresByTime = useMemo(() => {
     if (!activeSpot) return {};
     return Object.fromEntries(
-      visibleForecastHours.map((hour) => {
+      forecast.map((hour) => {
         const index = forecast.findIndex((item) => item.time === hour.time);
         const pressure = index >= 6 ? forecast[index - 6]?.pressure ?? null : null;
         const hourSolunar = getSolunarData(new Date(hour.time), activeSpot.lat, activeSpot.lon);
@@ -568,7 +568,7 @@ export default function App() {
         return [hour.time, hourScore.total];
       })
     );
-  }, [activeSpot, forecast, visibleForecastHours]);
+  }, [activeSpot, forecast]);
 
   const score = useMemo(() => {
     if (!activeSpot || !currentHour) return null;
@@ -913,6 +913,8 @@ export default function App() {
                   score={score}
                   solunar={solunar}
                   scoreLoading={tidesLoading}
+                  forecast={forecast}
+                  scoresByTime={hourlyScoresByTime}
                 />
                 <WeatherForecast forecast={forecast} selectedHour={currentHour} />
                 {tidesLoading ? (
