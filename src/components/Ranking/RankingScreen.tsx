@@ -29,8 +29,6 @@ const TABS: { id: RankingTab; label: string; icon: typeof Fish }[] = [
   { id: 'biggestCatch', label: 'Mayor captura', icon: Trophy },
 ];
 
-const MEDALS = ['🥇', '🥈', '🥉'];
-
 function primaryValue(entry: RankingEntry, tab: RankingTab): string {
   if (tab === 'catches') return `${entry.catchCount} ${entry.catchCount === 1 ? 'captura' : 'capturas'}`;
   if (tab === 'totalWeight') return formatWeight(entry.totalWeightKg);
@@ -135,43 +133,84 @@ export function RankingScreen({ entries, currentUserId, loading, error, onRetry,
           <p className="mt-3 text-sm text-slate-400">Todavía no hay capturas para crear el ranking.</p>
         </div>
       ) : (
-        <ol className="space-y-2">
-          {sortedEntries.map((entry, index) => {
-            const isCurrentUser = entry.userId === currentUserId;
-            return (
-              <li
-                key={entry.userId}
-                onClick={() => setProfileEntry(entry)}
-                className={`flex items-center gap-3 rounded-2xl border p-3 ${
-                  isCurrentUser
-                    ? 'border-sky-500 bg-sky-500/15'
-                    : 'border-slate-800 bg-slate-900'
-                }`}
-              >
-                <div className="w-10 shrink-0 text-center text-lg font-bold text-slate-200">
-                  {MEDALS[index] ?? `${index + 1}.`}
-                </div>
-                {entry.avatarPath ? (
-                  <img src={entry.avatarPath} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" />
-                ) : (
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-800 font-bold text-slate-400">
-                    {entry.displayName.slice(0, 1).toUpperCase()}
-                  </div>
-                )}
-                <div className="min-w-0 flex-1">
-                  <p className="truncate font-semibold text-white">
-                    {entry.displayName}
-                    {isCurrentUser && <span className="ml-2 text-xs font-medium text-sky-300">Tú</span>}
-                  </p>
-                  <p className="truncate text-xs text-slate-400">{secondaryValue(entry, tab)}</p>
-                </div>
-                <div className="shrink-0 text-right font-bold text-sky-300">
-                  {primaryValue(entry, tab)}
-                </div>
-              </li>
-            );
-          })}
-        </ol>
+        <>
+          {sortedEntries.length > 0 && (
+            <div data-testid="podium" className="grid grid-cols-3 items-end gap-2 pt-2">
+              {[sortedEntries[1], sortedEntries[0], sortedEntries[2]].map((entry, visualIndex) => {
+                if (!entry) return <div key={`empty-${visualIndex}`} />;
+                const rank = visualIndex === 0 ? 2 : visualIndex === 1 ? 1 : 3;
+                const isCurrentUser = entry.userId === currentUserId;
+                const testId = rank === 1 ? 'podium-first' : rank === 2 ? 'podium-second' : 'podium-third';
+                const rankStyles = rank === 1
+                  ? 'border-amber-400/80 bg-amber-950/35 shadow-[0_0_22px_rgba(251,191,36,0.12)]'
+                  : rank === 2
+                    ? 'border-zinc-200/95 bg-zinc-700/40 shadow-[0_0_22px_rgba(228,228,231,0.22)]'
+                    : 'border-orange-400/60 bg-orange-950/25';
+                return (
+                  <button
+                    data-testid={testId}
+                    type="button"
+                    key={entry.userId}
+                    onClick={() => setProfileEntry(entry)}
+                    className={`relative flex min-h-44 flex-col items-center rounded-2xl border px-2 py-3 text-center ${rankStyles} ${rank === 1 ? 'min-h-48' : ''}`}
+                  >
+                    <span className="absolute -top-3 left-1/2 flex h-7 w-7 -translate-x-1/2 items-center justify-center rounded-full border border-slate-700 bg-slate-950 text-sm font-black text-white">{rank}</span>
+                    {entry.avatarPath ? (
+                      <img src={entry.avatarPath} alt="" className={`mt-2 rounded-full border-4 object-cover ${rank === 1 ? 'h-20 w-20 border-amber-400' : rank === 2 ? 'h-16 w-16 border-zinc-200' : 'h-16 w-16 border-orange-400'}`} />
+                    ) : (
+                      <div className={`mt-2 flex items-center justify-center rounded-full border-4 bg-slate-800 font-black text-slate-300 ${rank === 1 ? 'h-20 w-20 border-amber-400 text-xl' : rank === 2 ? 'h-16 w-16 border-zinc-200' : 'h-16 w-16 border-orange-400'}`}>
+                        {entry.displayName.slice(0, 1).toUpperCase()}
+                      </div>
+                    )}
+                    <p className="mt-2 w-full truncate font-bold text-white">
+                      {entry.displayName}{isCurrentUser && <span className="ml-1 text-xs text-sky-300">Tú</span>}
+                    </p>
+                    <p className="mt-1 text-sm font-bold text-sky-300">{primaryValue(entry, tab)}</p>
+                    <p className="mt-1 line-clamp-2 min-h-8 text-[11px] leading-4 text-slate-400">{secondaryValue(entry, tab)}</p>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {sortedEntries.length > 3 && (
+            <div>
+              <div className="mb-2 flex items-center justify-between border-b border-slate-800 pb-2 text-sm">
+                <p className="font-semibold text-slate-300">Resto de clasificación</p>
+                <p className="text-slate-400">{sortedEntries.length - 3} participantes</p>
+              </div>
+              <ol data-testid="ranking-remaining" className="space-y-2">
+                {sortedEntries.slice(3).map((entry, remainingIndex) => {
+                  const rank = remainingIndex + 4;
+                  const isCurrentUser = entry.userId === currentUserId;
+                  return (
+                    <li
+                      key={entry.userId}
+                      onClick={() => setProfileEntry(entry)}
+                      className={`flex items-center gap-3 rounded-2xl border p-3 ${isCurrentUser ? 'border-sky-500 bg-sky-500/15' : 'border-slate-800 bg-slate-900'}`}
+                    >
+                      <div className="w-8 shrink-0 text-center text-sm font-bold text-slate-300">{rank}.</div>
+                      {entry.avatarPath ? (
+                        <img src={entry.avatarPath} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" />
+                      ) : (
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-800 font-bold text-slate-400">
+                          {entry.displayName.slice(0, 1).toUpperCase()}
+                        </div>
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate font-semibold text-white">
+                          {entry.displayName}{isCurrentUser && <span className="ml-2 text-xs font-medium text-sky-300">Tú</span>}
+                        </p>
+                        <p className="truncate text-xs text-slate-400">{secondaryValue(entry, tab)}</p>
+                      </div>
+                      <div className="shrink-0 text-right text-sm font-bold text-sky-300">{primaryValue(entry, tab)}</div>
+                    </li>
+                  );
+                })}
+              </ol>
+            </div>
+          )}
+        </>
       )}
       </>)}
       {profileEntry && <UserProfile entry={profileEntry} onClose={() => setProfileEntry(null)} />}

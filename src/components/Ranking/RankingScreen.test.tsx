@@ -41,10 +41,35 @@ describe('RankingScreen', () => {
 
     fireEvent.click(screen.getByRole('tab', { name: /Mayor captura/ }));
 
-    const rows = screen.getAllByRole('listitem');
-    expect(rows[0]).toHaveTextContent('Alberto');
-    expect(rows[0]).toHaveTextContent('Especie: Lubina');
-    expect(rows[1]).toHaveTextContent('Bea');
+    expect(screen.getByTestId('podium-first')).toHaveTextContent('Alberto');
+    expect(screen.getByTestId('podium-first')).toHaveTextContent('Especie: Lubina');
+    expect(screen.getByTestId('podium-second')).toHaveTextContent('Bea');
+  });
+
+  it('shows the top three as a podium and remaining users from fourth place', () => {
+    render(
+      <RankingScreen
+        entries={[
+          { userId: 'u1', displayName: 'Uno', catchCount: 3, totalWeightKg: 3, biggestWeightKg: 1.2, biggestSpecies: 'Lubina' },
+          { userId: 'u2', displayName: 'Dos', catchCount: 5, totalWeightKg: 4, biggestWeightKg: 1.5, biggestSpecies: 'Dorada' },
+          { userId: 'u3', displayName: 'Tres', catchCount: 4, totalWeightKg: 3.5, biggestWeightKg: 1.4, biggestSpecies: 'Sargo' },
+          { userId: 'u4', displayName: 'Cuatro', catchCount: 2, totalWeightKg: 2, biggestWeightKg: 1, biggestSpecies: 'Pargo' },
+        ]}
+        currentUserId="u4"
+        loading={false}
+        error=""
+        onRetry={vi.fn()}
+      />
+    );
+
+    expect(screen.getByTestId('podium')).toBeInTheDocument();
+    expect(screen.getByTestId('podium-first')).toHaveTextContent('Dos');
+    expect(screen.getByTestId('podium-second')).toHaveTextContent('Tres');
+    expect(screen.getByTestId('podium-third')).toHaveTextContent('Uno');
+
+    const remaining = screen.getByTestId('ranking-remaining');
+    expect(remaining).toHaveTextContent('4.');
+    expect(remaining).toHaveTextContent('Cuatro');
   });
 
   it('shows loading, empty and error states', () => {
