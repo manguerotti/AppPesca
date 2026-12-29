@@ -1,8 +1,8 @@
 /// <reference types="vite/client" />
 
-import { useState } from 'react';
-import { MapContainer, TileLayer, WMSTileLayer, Marker, Popup, useMapEvents } from 'react-leaflet';
-import { Layers, MapPin, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { MapContainer, TileLayer, WMSTileLayer, Marker, Popup, useMapEvents, ScaleControl, useMap } from 'react-leaflet';
+import { Layers, MapPin, Pencil, Plus, Minus, Compass, Maximize, Minimize, Trash2, X } from 'lucide-react';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 import type { Spot } from '../../types/fishing';
@@ -49,7 +49,7 @@ export function SpotsMap({
   spotCatchCounts,
   onMapClick,
 }: SpotsMapProps) {
-  const [layer, setLayer] = useState<'dark' | 'satellite'>(() => localStorage.getItem('apppesca-map-base') === 'satellite' ? 'satellite' : 'dark');
+  const [isFullscreen,setIsFullscreen]=useState(false); const [layer, setLayer] = useState<'dark' | 'satellite'>(() => localStorage.getItem('apppesca-map-base') === 'satellite' ? 'satellite' : 'dark');
   const [overlays, setOverlays] = useState<Record<'bathymetry' | 'substrate' | 'temperature', boolean>>(() => { try { return { bathymetry: false, substrate: false, temperature: false, ...JSON.parse(localStorage.getItem('apppesca-map-overlays') ?? '{}') }; } catch { return { bathymetry: false, substrate: false, temperature: false }; } });
   const [layersOpen, setLayersOpen] = useState(false);
   const toggleOverlay = (key: 'bathymetry' | 'substrate' | 'temperature' | 'temperature') => setOverlays((prev) => { const next = { ...prev, [key]: !prev[key] }; localStorage.setItem('apppesca-map-overlays', JSON.stringify(next)); return next; });
@@ -74,7 +74,7 @@ export function SpotsMap({
   };
 
   const temperatureDate = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
-  const activeSpot = spots.find((s) => s.id === selectedSpotId) ?? spots[0];
+  useEffect(()=>{const h=()=>setIsFullscreen(!!document.fullscreenElement);document.addEventListener('fullscreenchange',h);return()=>document.removeEventListener('fullscreenchange',h);},[]); const activeSpot = spots.find((s) => s.id === selectedSpotId) ?? spots[0];
   const center: [number, number] = activeSpot
     ? [activeSpot.lat, activeSpot.lon]
     : [42.2328, -8.7226]; // Vigo por defecto
@@ -82,12 +82,12 @@ export function SpotsMap({
   return (
     <>
     <div className="relative h-[58vh] min-h-[360px] max-h-[560px] w-full overflow-hidden rounded-2xl border border-slate-800">
-      <MapContainer center={center} zoom={12} className="h-full w-full z-0">
-        {onMapClick && <MapClickHandler onMapClick={onMapClick} />}
-        <TileLayer
+      <button onClick={()=>{if(document.fullscreenElement){document.exitFullscreen();}else{(document.querySelector('.leaflet-container')?.parentElement as HTMLElement)?.requestFullscreen?.();}}} className="absolute bottom-3 right-3 z-[500] rounded-full bg-slate-900/90 px-3 py-2 text-white shadow" aria-label="Pantalla completa">{isFullscreen?<Minimize className="h-5 w-5"/>:<Maximize className="h-5 w-5"/>}</button><MapContainer center={center} zoom={12} zoomControl={false} className="h-full w-full z-0">
+        {onMapClick && <MapClickHandler onMapClick={onMapClick} />}<ZoomCapsule /><CompassButton center={center} />
+        <ScaleControl position="topleft" imperial={false} metric /><TileLayer key={layer} className={layer==='dark'?'nautical-dark-tiles':''}
             url={LAYERS[layer].url}
             attribution={LAYERS[layer].attribution}
-            className={layer === 'dark' ? 'dark-map-tiles' : ''}
+            
         />
         {overlays.bathymetry && <WMSTileLayer url="https://ows.emodnet-bathymetry.eu/wms" layers="emodnet:mean_multicolour" format="image/png" transparent opacity={0.65} attribution="EMODnet Bathymetry" />}
         {overlays.substrate && <WMSTileLayer url="https://drive.emodnet-geology.eu/geoserver/gtk/wms" layers="seabed_substrate_250k" format="image/png" transparent opacity={0.55} attribution="EMODnet Geology" />}
@@ -245,3 +245,5 @@ function MapClickHandler({ onMapClick }: { onMapClick: (lat: number, lon: number
   });
   return null;
 }
+function ZoomCapsule(){const map=useMap();const ref=(el:HTMLDivElement|null)=>{if(el){L.DomEvent.disableClickPropagation(el);L.DomEvent.disableScrollPropagation(el);}};return <div ref={ref} className="absolute left-3 top-3 z-[1000] flex flex-col rounded-full border border-cyan-500/30 bg-slate-900/75 backdrop-blur-md"><button aria-label="Acercar" className="p-2 text-cyan-400" onClick={(e)=>{e.stopPropagation();map.zoomIn()}}><Plus className="h-5 w-5"/></button><button aria-label="Alejar" className="p-2 text-cyan-400" onClick={(e)=>{e.stopPropagation();map.zoomOut()}}><Minus className="h-5 w-5"/></button></div>}
+function CompassButton({center}:{center:[number,number]}){const map=useMap();const ref=(el:HTMLButtonElement|null)=>{if(el)L.DomEvent.disableClickPropagation(el);};return <button ref={ref} aria-label="Norte, centrar spot" onClick={(e)=>{e.stopPropagation();map.flyTo(center,map.getZoom(),{animate:true})}} className="absolute bottom-8 left-3 z-[1000] flex h-12 w-12 flex-col items-center justify-center rounded-full border border-cyan-400/40 bg-slate-900/75 text-cyan-400 backdrop-blur-md"><span className="text-[9px] font-black leading-none">N</span><Compass className="h-5 w-5"/></button>}
