@@ -29,7 +29,7 @@ interface SpotsMapProps {
 const LAYERS = {
   dark: {
     name: 'Mapa',
-    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+    url: `https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png?key=${import.meta.env.VITE_CARTO_API_KEY ?? ''}`,
     attribution: '&copy; OpenStreetMap contributors',
   },
   satellite: {
