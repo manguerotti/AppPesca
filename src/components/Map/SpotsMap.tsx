@@ -82,12 +82,12 @@ export function SpotsMap({
   return (
     <>
     <div className="relative h-[58vh] min-h-[360px] max-h-[560px] w-full overflow-hidden rounded-2xl border border-slate-800">
-      <MapContainer center={center} zoom={12} className="h-full w-full z-0">
+      <div className="absolute bottom-3 left-3 z-[500] flex h-11 w-11 flex-col items-center justify-center rounded-full bg-slate-900/90 text-white shadow" aria-label="Norte"><span className="text-[10px] leading-none text-red-400">▲</span><span className="text-xs font-black leading-none">N</span></div><style>{`.leaflet-bar a{background:#0f172a;color:#fff;border:none}.leaflet-control-scale-line{background:rgba(15,23,42,.85);color:#fff;border-color:#fff}`}</style><MapContainer center={center} zoom={12} className="h-full w-full z-0">
         {onMapClick && <MapClickHandler onMapClick={onMapClick} />}
         <ScaleControl position="topleft" imperial={false} /><TileLayer
             url={LAYERS[layer].url}
             attribution={LAYERS[layer].attribution}
-            className={layer === 'dark' ? 'dark-map-tiles' : ''}
+            
         />
         {overlays.bathymetry && <WMSTileLayer url="https://ows.emodnet-bathymetry.eu/wms" layers="emodnet:mean_multicolour" format="image/png" transparent opacity={0.65} attribution="EMODnet Bathymetry" />}
         {overlays.substrate && <WMSTileLayer url="https://drive.emodnet-geology.eu/geoserver/gtk/wms" layers="seabed_substrate_250k" format="image/png" transparent opacity={0.55} attribution="EMODnet Geology" />}
