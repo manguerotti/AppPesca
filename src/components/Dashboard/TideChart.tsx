@@ -123,7 +123,7 @@ export function TideChart({ tides, currentTimeIso }: TideChartProps) {
         aria-label="Curva de mareas de tres días; desplázate horizontalmente para consultar horas"
       >
         <div className="h-48" style={{ width: chartWidth }}>
-          <ResponsiveContainer width={720} height="100%">
+          <ResponsiveContainer width={1100} height="100%">
             <AreaChart data={chartData} margin={{ top: 8, right: 12, left: -24, bottom: 4 }}>
               <defs>
                 <linearGradient id="tideGrad" x1="0" y1="0" x2="0" y2="1">
