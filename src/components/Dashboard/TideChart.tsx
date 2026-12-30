@@ -16,6 +16,7 @@ import {
   formatTideTooltipLabel,
   getCurrentMarkerTime,
   getInitialTideScrollLeft,
+  getTideChartTickLabels,
   getTideChartTicks,
   getUpcomingTideEvents,
   TIDE_CHART_POINT_WIDTH,
@@ -59,7 +60,7 @@ function TideAxisTick({ x = 0, y = 0, payload }: TideAxisTickProps) {
 export function TideChart({ tides, currentTimeIso }: TideChartProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const chartData = useMemo(() => tides.hourly, [tides.hourly]);
-  const ticks = useMemo(() => getTideChartTicks(chartData), [chartData]);
+  const ticks = useMemo(() => getTideChartTickLabels(chartData), [chartData]);
   const currentMarkerTime = getCurrentMarkerTime(chartData, currentTimeIso);
   const [visibleStartIso, setVisibleStartIso] = useState(chartData[0]?.time);
   const nextEvents = getUpcomingTideEvents(tides.events, visibleStartIso);
@@ -94,10 +95,10 @@ export function TideChart({ tides, currentTimeIso }: TideChartProps) {
 
   if (tides.hourly.length === 0) {
     return (
-      <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
-        <div className="mb-3">
-          <h2 className="text-sm font-semibold text-white">Curva de mareas (72h)</h2>
-          <p className="text-xs text-slate-400">{tides.stationName}</p>
+      <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-3">
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <h2 className="min-w-0 text-sm font-semibold text-white">Curva de mareas (72h)</h2>
+          <p className="shrink-0 text-xs text-slate-400">{tides.stationName}</p>
         </div>
         <p className="py-8 text-center text-sm text-slate-400">
           No hay datos de mareas para el rango de previsión.
@@ -107,10 +108,10 @@ export function TideChart({ tides, currentTimeIso }: TideChartProps) {
   }
 
   return (
-    <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
-      <div className="mb-3">
-        <h2 className="text-sm font-semibold text-white">Curva de mareas (72h)</h2>
-        <p className="text-xs text-slate-400">{tides.stationName}</p>
+    <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-3">
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <h2 className="min-w-0 text-sm font-semibold text-white">Curva de mareas (72h)</h2>
+        <p className="shrink-0 text-xs text-slate-400">{tides.stationName}</p>
       </div>
 
       <div
@@ -189,11 +190,11 @@ export function TideChart({ tides, currentTimeIso }: TideChartProps) {
         </div>
       </div>
 
-      <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
         {nextEvents.map((event) => (
           <div
             key={event.time}
-            className="flex items-center justify-between rounded-xl bg-slate-800/60 px-3 py-2 text-xs"
+            className="flex items-center justify-between rounded-xl bg-slate-800/60 px-2.5 py-1.5 text-xs"
           >
             <div className="flex items-center gap-1.5">
               {event.type === 'high' ? (
