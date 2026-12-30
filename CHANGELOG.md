@@ -2,6 +2,12 @@
 
 Historial de versiones en lenguaje para usuarios. Estas notas se pueden copiar tal cual para compartirlas, por ejemplo en WhatsApp.
 
+## 1.16.0 — 30 de diciembre de 2026
+
+- 🏆 Ranking rediseñado con podio visual (oro y plata) para los tres primeros puestos.
+- 📍 Lista «Mis spots» más visual con tarjetas que muestran tipo de zona, orientación y capturas.
+- 🌊 Sección de mareas más compacta y gráfica con etiquetas cada 3 horas.
+
 ## 1.15.0 — 29 de diciembre de 2026
 
 - 🗺️ Mapa rediseñado: estilo náutico oscuro, brújula, regla de distancias, pantalla completa y nuevo marker.
